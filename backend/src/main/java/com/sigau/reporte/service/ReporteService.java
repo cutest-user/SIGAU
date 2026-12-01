@@ -1,11 +1,14 @@
-
 package com.sigau.reporte.service;
 
-import com.sigau.reporte.repository.ReporteRepository;
+import com.sigau.common.Estados;
 import com.sigau.reporte.dto.ReporteResponseDTO;
+import com.sigau.reporte.dto.SeguimientoDemandasDTO;
+import com.sigau.reporte.repository.ReporteRepository;
 
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -50,8 +53,86 @@ public class ReporteService {
                 convertirResultados(reporteRepository.contarEjemplaresPorEstado())
         );
 
+        reporte.setSeguimientoDemandas(calcularSeguimientoDemandas());
+
         return reporte;
     }
+
+
+    private SeguimientoDemandasDTO calcularSeguimientoDemandas() {
+
+        SeguimientoDemandasDTO seguimiento = new SeguimientoDemandasDTO();
+
+        LocalDateTime ahora = LocalDateTime.now();
+
+        // Estados que se consideran abiertos
+        List<String> estadosAbiertos = List.of(
+                Estados.DEMANDA_INGRESADA,
+                Estados.DEMANDA_EN_GESTION
+        );
+
+        // Antigüedad de las demandas abiertas
+        List<LocalDateTime> fechasAbiertas =
+                reporteRepository.obtenerFechasDemandasAbiertas(estadosAbiertos);
+
+        long sumaAntiguedad = 0;
+        long antiguedadMaxima = 0;
+        long demandasVencidas = 0;
+
+        for (LocalDateTime fecha : fechasAbiertas) {
+
+            long dias = ChronoUnit.DAYS.between(fecha, ahora);
+
+            sumaAntiguedad += dias;
+
+            if (dias > antiguedadMaxima) {
+                antiguedadMaxima = dias;
+            }
+
+            if (dias > 30) {
+                demandasVencidas++;
+            }
+        }
+
+        seguimiento.setDemandasAbiertas((long) fechasAbiertas.size());
+
+        seguimiento.setAntiguedadPromedioDias(
+                fechasAbiertas.isEmpty()
+                        ? null
+                        : (double) sumaAntiguedad / fechasAbiertas.size()
+        );
+
+        seguimiento.setAntiguedadMaximaDias(antiguedadMaxima);
+        seguimiento.setDemandasVencidas(demandasVencidas);
+
+        // Tiempo promedio de resolución de demandas certificadas
+        List<Object[]> fechasCertificadas =
+                reporteRepository.obtenerFechasDemandasCertificadas(
+                        Estados.DEMANDA_CERTIFICADA
+                );
+
+        long sumaResolucion = 0;
+
+        for (Object[] fila : fechasCertificadas) {
+
+            LocalDateTime fechaIngreso = (LocalDateTime) fila[0];
+            LocalDateTime fechaCierre = (LocalDateTime) fila[1];
+
+            sumaResolucion += ChronoUnit.DAYS.between(
+                    fechaIngreso,
+                    fechaCierre
+            );
+        }
+
+        seguimiento.setTiempoPromedioResolucionDias(
+                fechasCertificadas.isEmpty()
+                        ? null
+                        : (double) sumaResolucion / fechasCertificadas.size()
+        );
+
+        return seguimiento;
+    }
+
 
     private Map<String, Long> convertirResultados(List<Object[]> resultados) {
 

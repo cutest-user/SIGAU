@@ -46,10 +46,15 @@ public class SecurityConfig {
                                 "/api/verificaciones",
                                 "/api/certificaciones")
                         .hasRole(Roles.NOMBRE_INSPECTOR)
+                        .requestMatchers(HttpMethod.PUT, "/api/ejemplares/**")
+                        .hasRole(Roles.NOMBRE_INSPECTOR)
                         .requestMatchers(HttpMethod.PATCH,
                                 "/api/intervenciones/**")
                         .hasRole(Roles.NOMBRE_INSPECTOR)
+                        .requestMatchers(HttpMethod.PUT, "/api/inspecciones/**")
+                        .hasRole(Roles.NOMBRE_INSPECTOR)
                         .anyRequest().authenticated()
+
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
                         .jwt(jwt -> jwt

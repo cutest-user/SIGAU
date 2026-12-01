@@ -123,7 +123,7 @@ function PantallaDetalleDemanda({ id, onVolver }) {
                 </form>
             )}
 
-            <div className="card mb-4">
+            <div className="card mb-4 border-0" style={{ backgroundColor: '#bfdbfe' }}>
                 <div className="card-body">
                     <h3 className="h5 mb-3">Información general</h3>
 
@@ -153,44 +153,54 @@ function PantallaDetalleDemanda({ id, onVolver }) {
                 </div>
             </div>
 
-            <PanelEjemplares
-                demanda={demanda}
-                asociaciones={datos.ejemplares}
-                abierta={abierta}
-                onCambio={recargar}
-            />
+            <div className="mb-4 p-2 rounded-3" style={{ backgroundColor: '#bbf7d0' }}>
+                <PanelEjemplares
+                    demanda={demanda}
+                    asociaciones={datos.ejemplares}
+                    abierta={abierta}
+                    onCambio={recargar}
+                />
+            </div>
 
-            <PanelIntervenciones
-                demanda={demanda}
-                intervenciones={datos.intervenciones}
-                asociaciones={datos.ejemplares}
-                abierta={abierta}
-                esInspector={esInspector}
-                onCambio={recargar}
-            />
+            <div className="mb-4 p-2 rounded-3" style={{ backgroundColor: '#fde68a' }}>
+                <PanelIntervenciones
+                    demanda={demanda}
+                    intervenciones={datos.intervenciones}
+                    asociaciones={datos.ejemplares}
+                    abierta={abierta}
+                    esInspector={esInspector}
+                    onCambio={recargar}
+                />
+            </div>
 
-            <PanelVerificaciones
-                intervenciones={datos.intervenciones}
-                verificaciones={datos.verificaciones}
-                esInspector={esInspector}
-                abierta={abierta}
-                onCambio={recargar}
-            />
+            <div className="mb-4 p-2 rounded-3" style={{ backgroundColor: '#ddd6fe' }}>
+                <PanelVerificaciones
+                    intervenciones={datos.intervenciones}
+                    verificaciones={datos.verificaciones}
+                    esInspector={esInspector}
+                    abierta={abierta}
+                    onCambio={recargar}
+                />
+            </div>
 
-            <PanelCertificacion
-                demanda={demanda}
-                certificacion={datos.certificacion}
-                esInspector={esInspector}
-                onCambio={recargar}
-            />
+            <div className="mb-4 p-2 rounded-3" style={{ backgroundColor: '#a5f3fc' }}>
+                <PanelCertificacion
+                    demanda={demanda}
+                    certificacion={datos.certificacion}
+                    esInspector={esInspector}
+                    onCambio={recargar}
+                />
+            </div>
 
-            <PanelDerivaciones
-                demanda={demanda}
-                derivaciones={datos.derivaciones}
-                onCambio={recargar}
-            />
+            <div className="mb-4 p-2 rounded-3" style={{ backgroundColor: '#cbd5e1' }}>
+                <PanelDerivaciones
+                    demanda={demanda}
+                    derivaciones={datos.derivaciones}
+                    onCambio={recargar}
+                />
+            </div>
 
-            <div className="card mb-4">
+            <div className="card mb-4 border-0" style={{ backgroundColor: '#fed7aa' }}>
                 <div className="card-body">
                     <h3 className="h5 mb-3">Historial</h3>
                     <LineaHistorial cambios={datos.cambios} />
