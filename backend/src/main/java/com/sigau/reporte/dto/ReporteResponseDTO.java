@@ -17,6 +17,7 @@ public class ReporteResponseDTO {
 
     private Long totalEjemplares;
     private Map<String, Long> ejemplaresPorEstado;
+    private SeguimientoDemandasDTO seguimientoDemandas;
 
     public ReporteResponseDTO() {
     }
@@ -91,6 +92,13 @@ public class ReporteResponseDTO {
 
     public void setEjemplaresPorEstado(Map<String, Long> ejemplaresPorEstado) {
         this.ejemplaresPorEstado = ejemplaresPorEstado;
+    }
+    public SeguimientoDemandasDTO getSeguimientoDemandas() {
+        return seguimientoDemandas;
+    }
+
+    public void setSeguimientoDemandas(SeguimientoDemandasDTO seguimientoDemandas) {
+        this.seguimientoDemandas = seguimientoDemandas;
     }
 }
 

@@ -1,4 +1,3 @@
-import { useCallback, useState } from 'react'
 import { api } from '../../api/cliente'
 import { formatearFecha, nombreCompleto, textoUbicacion } from '../../api/formatos'
 import useAuth from '../../auth/useAuth'
@@ -6,6 +5,7 @@ import Alerta from '../../components/Alerta'
 import Cargando from '../../components/Cargando'
 import useAccion from '../../hooks/useAccion'
 import useDatos from '../../hooks/useDatos'
+import { useCallback, useEffect, useState } from 'react'
 
 function Evidencias({ inspeccion, esInspector, onCerrar }) {
     const cargar = useCallback(
@@ -98,7 +98,7 @@ function Evidencias({ inspeccion, esInspector, onCerrar }) {
     )
 }
 
-function FormularioInspeccion({ ejemplares, onGuardada, onCancelar }) {
+function FormularioInspeccion({ ejemplares,inspeccion, onGuardada, onCancelar }) {
     const [ejemplarId, setEjemplarId] = useState('')
     const [especie, setEspecie] = useState('')
     const [altura, setAltura] = useState('')
@@ -106,18 +106,51 @@ function FormularioInspeccion({ ejemplares, onGuardada, onCancelar }) {
     const [diagnostico, setDiagnostico] = useState('')
     const [observaciones, setObservaciones] = useState('')
 
+    useEffect(() => {
+        if (!inspeccion) return
+
+        setEjemplarId(String(inspeccion.ejemplar.id))
+        setEspecie(inspeccion.especieIdentificada || '')
+        setAltura(inspeccion.altura ?? '')
+        setDap(inspeccion.dap ?? '')
+        setDiagnostico(inspeccion.diagnostico || '')
+        setObservaciones(inspeccion.observaciones || '')
+    }, [inspeccion])
+
+
+
+    const ejemplarSeleccionado = ejemplares.find(
+        (e) => String(e.id) === ejemplarId
+    )
+    const copiarDatosEjemplar = () => {
+        if (!ejemplarSeleccionado) return
+
+        setEspecie(ejemplarSeleccionado.especie || '')
+        setAltura(ejemplarSeleccionado.altura ?? '')
+        setDap(ejemplarSeleccionado.dap ?? '')
+    }
+
     const accion = useAccion(onGuardada)
 
     const enviar = (evento) => {
         evento.preventDefault()
-        accion.ejecutar(() => api.post('/api/inspecciones', {
+
+        const datos = {
             ejemplar: { id: Number(ejemplarId) },
             especieIdentificada: especie || null,
             altura: altura === '' ? null : Number(altura),
             dap: dap === '' ? null : Number(dap),
             diagnostico: diagnostico || null,
             observaciones: observaciones || null
-        }))
+        }
+
+        accion.ejecutar(() => {
+            if (inspeccion) {
+                return api.put(`/api/inspecciones/${inspeccion.id}`, datos)
+            }
+
+            return api.post('/api/inspecciones', datos)
+        })
     }
 
     return (
@@ -142,6 +175,61 @@ function FormularioInspeccion({ ejemplares, onGuardada, onCancelar }) {
                                     </option>
                                 ))}
                             </select>
+                            {ejemplarSeleccionado && (
+                                <div className="col-12">
+                                    <div className="card bg-light">
+                                        <div className="card-body">
+                                            <h4 className="h6 mb-3">
+                                                Datos registrados del ejemplar #{ejemplarSeleccionado.id}
+                                            </h4>
+
+                                            <div className="row g-2">
+                                                <div className="col-md-4">
+                                                    <strong>Especie:</strong>{' '}
+                                                    {ejemplarSeleccionado.especie || 'Sin identificar'}
+                                                </div>
+
+                                                <div className="col-md-4">
+                                                    <strong>Estado:</strong>{' '}
+                                                    {ejemplarSeleccionado.estado || 'Sin registrar'}
+                                                </div>
+
+                                                <div className="col-md-4">
+                                                    <strong>Ubicación:</strong>{' '}
+                                                    {textoUbicacion(ejemplarSeleccionado.ubicacion)}
+                                                </div>
+
+                                                <div className="col-md-4">
+                                                    <strong>Altura:</strong>{' '}
+                                                    {ejemplarSeleccionado.altura ?? 'Sin registrar'}
+                                                </div>
+
+                                                <div className="col-md-4">
+                                                    <strong>DAP:</strong>{' '}
+                                                    {ejemplarSeleccionado.dap ?? 'Sin registrar'}
+                                                </div>
+
+                                                <div className="col-12">
+                                                    <strong>Observaciones:</strong>{' '}
+                                                    {ejemplarSeleccionado.observaciones || 'Sin observaciones'}
+                                                </div>
+                                            </div>
+
+                                            <button
+                                                type="button"
+                                                className="btn btn-sm btn-outline-success mt-3"
+                                                onClick={copiarDatosEjemplar}
+                                            >
+                                                Copiar especie, altura y DAP al formulario
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            )}
+
+
+
+
                         </div>
 
                         <div className="col-md-6">
@@ -215,7 +303,7 @@ function FormularioInspeccion({ ejemplares, onGuardada, onCancelar }) {
 }
 
 function PantallaInspecciones() {
-    const { esInspector } = useAuth()
+    const { usuario, esInspector } = useAuth()
     const cargar = useCallback(async () => {
         const [inspecciones, ejemplares] = await Promise.all([
             api.get('/api/inspecciones'),
@@ -226,6 +314,8 @@ function PantallaInspecciones() {
     const { datos, error, cargando, recargar } = useDatos(cargar)
     const [mostrandoForm, setMostrandoForm] = useState(false)
     const [seleccionada, setSeleccionada] = useState(null)
+
+    const [editando, setEditando] = useState(null)
 
     const inspecciones = [...(datos?.inspecciones ?? [])].sort((a, b) => b.id - a.id)
 
@@ -248,12 +338,17 @@ function PantallaInspecciones() {
 
             <Alerta>{error}</Alerta>
 
-            {mostrandoForm && datos && (
+            {(mostrandoForm || editando) && datos && (
                 <FormularioInspeccion
                     ejemplares={datos.ejemplares}
-                    onCancelar={() => setMostrandoForm(false)}
+                    inspeccion={editando}
+                    onCancelar={() => {
+                        setMostrandoForm(false)
+                        setEditando(null)
+                    }}
                     onGuardada={() => {
                         setMostrandoForm(false)
+                        setEditando(null)
                         recargar()
                     }}
                 />
@@ -302,6 +397,18 @@ function PantallaInspecciones() {
                                         <td>{nombreCompleto(i.inspector)}</td>
                                         <td>{i.diagnostico || '—'}</td>
                                         <td className="text-end">
+                                            {esInspector && i.inspector?.id === usuario?.id && (
+                                                <button
+                                                    className="btn btn-sm btn-outline-primary me-2"
+                                                    onClick={() => {
+                                                        setMostrandoForm(false)
+                                                        setEditando(i)
+                                                    }}
+                                                >
+                                                    Editar
+                                                </button>
+                                            )}
+
                                             <button
                                                 className="btn btn-sm btn-outline-success"
                                                 onClick={() => setSeleccionada(i)}

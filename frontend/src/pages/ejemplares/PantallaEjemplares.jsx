@@ -8,6 +8,7 @@ import Cargando from '../../components/Cargando'
 import InsigniaEstado from '../../components/InsigniaEstado'
 import LineaHistorial from '../../components/LineaHistorial'
 import useDatos from '../../hooks/useDatos'
+import useAuth from '../../auth/useAuth'
 
 function normalizar(texto) {
     return texto
@@ -235,12 +236,145 @@ function FormularioEjemplar({ onGuardado, onCancelar }) {
     )
 }
 
+
+
+
+function FormularioEdicionEjemplar({ ejemplar, onGuardado, onCancelar }) {
+    const [especie, setEspecie] = useState(ejemplar.especie || '')
+    const [altura, setAltura] = useState(ejemplar.altura ?? '')
+    const [dap, setDap] = useState(ejemplar.dap ?? '')
+    const [observaciones, setObservaciones] = useState(
+        ejemplar.observaciones || ''
+    )
+    const [ubicacion, setUbicacion] = useState({
+        calle: ejemplar.ubicacion?.calle || '',
+        numero: ejemplar.ubicacion?.numero || '',
+        barrio: ejemplar.ubicacion?.barrio || '',
+        comuna: ejemplar.ubicacion?.comuna || '',
+        referencia: ejemplar.ubicacion?.referencia || ''
+    })
+    const [error, setError] = useState('')
+    const [enviando, setEnviando] = useState(false)
+
+    const guardar = async (evento) => {
+        evento.preventDefault()
+        setError('')
+        setEnviando(true)
+
+        try {
+            await api.put(`/api/ejemplares/${ejemplar.id}`, {
+                especie,
+                altura: altura === '' ? null : Number(altura),
+                dap: dap === '' ? null : Number(dap),
+                observaciones: observaciones || null,
+                ubicacion: {
+                    id: ejemplar.ubicacion.id,
+                    ...ubicacion
+                }
+            })
+
+            onGuardado()
+        } catch (err) {
+            setError(mensajeDeError(err))
+        } finally {
+            setEnviando(false)
+        }
+    }
+
+    return (
+        <div className="card mb-4">
+            <div className="card-header">
+                <strong>Editar ejemplar #{ejemplar.id}</strong>
+            </div>
+
+            <form onSubmit={guardar}>
+                <div className="card-body">
+                    {error && <Alerta tipo="danger">{error}</Alerta>}
+
+                    <div className="row g-3">
+                        <div className="col-md-6">
+                            <label className="form-label">Especie</label>
+                            <input
+                                className="form-control"
+                                value={especie}
+                                onChange={(e) => setEspecie(e.target.value)}
+                                required
+                            />
+                        </div>
+
+                        <div className="col-md-3">
+                            <label className="form-label">Altura (m)</label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                className="form-control"
+                                value={altura}
+                                onChange={(e) => setAltura(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="col-md-3">
+                            <label className="form-label">DAP (cm)</label>
+                            <input
+                                type="number"
+                                step="0.01"
+                                className="form-control"
+                                value={dap}
+                                onChange={(e) => setDap(e.target.value)}
+                            />
+                        </div>
+
+                        <CamposUbicacion
+                            valor={ubicacion}
+                            onChange={setUbicacion}
+                        />
+
+                        <div className="col-12">
+                            <label className="form-label">Observaciones</label>
+                            <textarea
+                                className="form-control"
+                                rows="3"
+                                value={observaciones}
+                                onChange={(e) => setObservaciones(e.target.value)}
+                            />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="card-footer d-flex gap-2">
+                    <button
+                        type="submit"
+                        className="btn btn-primary"
+                        disabled={enviando}
+                    >
+                        {enviando ? 'Guardando...' : 'Guardar cambios'}
+                    </button>
+
+                    <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={onCancelar}
+                        disabled={enviando}
+                    >
+                        Cancelar
+                    </button>
+                </div>
+            </form>
+        </div>
+    )
+}
+
+
 function PantallaEjemplares() {
+    const { esInspector } = useAuth()
     const cargar = useCallback(() => api.get('/api/ejemplares'), [])
     const { datos, error, cargando, recargar } = useDatos(cargar)
     const [mostrandoForm, setMostrandoForm] = useState(false)
     const [seleccionado, setSeleccionado] = useState(null)
     const [busqueda, setBusqueda] = useState('')
+    const [editando, setEditando] = useState(null)
+
+    console.log('Ejemplares:', datos)
 
     const texto = normalizar(busqueda.trim())
     const ejemplares = (datos ?? [])
@@ -273,6 +407,17 @@ function PantallaEjemplares() {
                         setMostrandoForm(false)
                         recargar()
                     }}
+                />
+            )}
+
+            {editando && (
+                <FormularioEdicionEjemplar
+                    ejemplar={editando}
+                    onGuardado={() => {
+                        setEditando(null)
+                        recargar()
+                    }}
+                    onCancelar={() => setEditando(null)}
                 />
             )}
 
@@ -332,6 +477,18 @@ function PantallaEjemplares() {
                                         <td><InsigniaEstado valor={e.estado} /></td>
                                         <td>{formatearFecha(e.fechaAlta)}</td>
                                         <td className="text-end">
+                                            {esInspector && (
+                                                <button
+                                                    className="btn btn-sm btn-outline-primary me-2"
+                                                    onClick={() => {
+                                                        setMostrandoForm(false)
+                                                        setSeleccionado(null)
+                                                        setEditando(e)
+                                                    }}
+                                                >
+                                                    Editar
+                                                </button>
+                                            )}
                                             <button
                                                 className="btn btn-sm btn-outline-success"
                                                 onClick={() => setSeleccionado(e)}

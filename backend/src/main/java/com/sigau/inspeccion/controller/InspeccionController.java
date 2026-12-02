@@ -36,4 +36,15 @@ public class InspeccionController {
         Inspeccion nuevaInspeccion = inspeccionService.guardar(inspeccion);
         return ResponseEntity.status(HttpStatus.CREATED).body(nuevaInspeccion);
     }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Inspeccion> actualizar(
+            @PathVariable Integer id,
+            @Valid @RequestBody Inspeccion inspeccion) {
+
+        Inspeccion inspeccionActualizada =
+                inspeccionService.actualizar(id, inspeccion);
+
+        return ResponseEntity.ok(inspeccionActualizada);
+    }
 }

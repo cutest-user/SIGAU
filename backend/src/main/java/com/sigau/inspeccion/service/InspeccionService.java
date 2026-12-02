@@ -69,4 +69,29 @@ public class InspeccionService {
 
         return inspeccionRepository.save(inspeccion);
     }
+    public Inspeccion actualizar(Integer id, Inspeccion datosActualizados) {
+
+        Integer inspectorId = usuarioActual.id();
+
+        Inspeccion inspeccion = inspeccionRepository
+                .findByIdAndInspector_Id(id, inspectorId)
+                .orElseThrow(() -> new RecursoNoEncontradoException(
+                        "Inspección no encontrada o no tiene permisos para modificarla"
+                ));
+
+        if (datosActualizados.getFecha() != null) {
+            inspeccion.setFecha(datosActualizados.getFecha());
+        }
+        inspeccion.setEspecieIdentificada(
+                Textos.limpiar(datosActualizados.getEspecieIdentificada()));
+        inspeccion.setAltura(datosActualizados.getAltura());
+        inspeccion.setDap(datosActualizados.getDap());
+        inspeccion.setDiagnostico(datosActualizados.getDiagnostico());
+        inspeccion.setObservaciones(datosActualizados.getObservaciones());
+        if (Textos.limpiar(datosActualizados.getEstado()) != null) {
+            inspeccion.setEstado(datosActualizados.getEstado());
+        }
+
+        return inspeccionRepository.save(inspeccion);
+    }
 }

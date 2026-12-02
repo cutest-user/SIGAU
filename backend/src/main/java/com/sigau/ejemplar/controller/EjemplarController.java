@@ -42,5 +42,15 @@ public class EjemplarController {
         Ejemplar ejemplarGuardado = ejemplarService.guardar(ejemplar);
         return ResponseEntity.status(HttpStatus.CREATED).body(ejemplarGuardado);
     }
+    
+    @PutMapping("/{id}")
+    public ResponseEntity<Ejemplar> actualizar(
+            @PathVariable Integer id,
+            @Valid @RequestBody Ejemplar ejemplar) {
+
+        Ejemplar ejemplarActualizado = ejemplarService.actualizar(id, ejemplar);
+
+        return ResponseEntity.ok(ejemplarActualizado);
+    }
 }
 
