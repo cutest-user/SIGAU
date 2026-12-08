@@ -1,11 +1,10 @@
 import useAuth from '../auth/useAuth'
 
-const OPCIONES_GESTION = [
-    'Demandas',
+// Se muestran agrupadas debajo de Demandas.
+const SUBOPCIONES_DEMANDAS = [
     'Ejemplares',
     'Inspecciones',
-    'Intervenciones',
-    'Seguimiento'
+    'Intervenciones'
 ]
 
 const OPCIONES_CONSULTA = [
@@ -15,12 +14,12 @@ const OPCIONES_CONSULTA = [
 ]
 
 function Sidebar({ pagina, abierto, onCambiarPagina }) {
-    const { esAdministrativo } = useAuth()
+    const { esAdministrador } = useAuth()
 
-    const boton = (opcion) => (
+    const boton = (opcion, clases = '') => (
         <button
             key={opcion}
-            className={`nav-link text-start ${pagina === opcion ? 'active' : ''}`}
+            className={`nav-link text-start ${clases} ${pagina === opcion ? 'active' : ''}`}
             onClick={() => onCambiarPagina(opcion)}
         >
             {opcion}
@@ -36,18 +35,22 @@ function Sidebar({ pagina, abierto, onCambiarPagina }) {
                 {boton('Inicio')}
 
                 <div className="text-secondary small fw-bold mt-3 mb-2">
-                    GESTIÓN
+                    GESTIÓN DE DEMANDAS
                 </div>
 
-                {OPCIONES_GESTION.map(boton)}
+                {boton('Demandas')}
+
+                <div className="nav flex-column ms-3 ps-2 border-start border-2">
+                    {SUBOPCIONES_DEMANDAS.map((opcion) => boton(opcion, 'py-1 small'))}
+                </div>
 
                 <div className="text-secondary small fw-bold mt-3 mb-2">
                     CIERRE Y CONSULTA
                 </div>
 
-                {OPCIONES_CONSULTA.map(boton)}
+                {OPCIONES_CONSULTA.map((opcion) => boton(opcion))}
 
-                {esAdministrativo && (
+                {esAdministrador && (
                     <>
                         <div className="text-secondary small fw-bold mt-3 mb-2">
                             ADMINISTRACIÓN

@@ -15,23 +15,28 @@ function LineaHistorial({ cambios }) {
         <ul className="list-group list-group-flush">
             {cambios.map((cambio) => (
                 <li className="list-group-item px-0" key={cambio.id}>
-                    <div className="d-flex justify-content-between flex-wrap">
+                    <div className="d-flex justify-content-between flex-wrap gap-2">
                         <strong>
-                            {ETIQUETAS[cambio.entidad] ?? cambio.entidad} #{cambio.entidadId}
+                            {ETIQUETAS[cambio.entidad] ?? textoEstado(cambio.entidad)} #{cambio.entidadId}
                         </strong>
                         <span className="text-secondary small">
                             {formatearFecha(cambio.fecha)}
+                            {cambio.usuarioNombre && ` · ${cambio.usuarioNombre}`}
                         </span>
                     </div>
 
-                    <div>
-                        {cambio.estadoAnterior
-                            ? `${textoEstado(cambio.estadoAnterior)} → ${textoEstado(cambio.estadoNuevo)}`
-                            : textoEstado(cambio.estadoNuevo)}
-                    </div>
+                    {cambio.estadoNuevo && (
+                        <div>
+                            {cambio.estadoAnterior
+                                ? `${textoEstado(cambio.estadoAnterior)} → ${textoEstado(cambio.estadoNuevo)}`
+                                : textoEstado(cambio.estadoNuevo)}
+                        </div>
+                    )}
 
                     {cambio.observacion && (
-                        <div className="text-secondary small">{cambio.observacion}</div>
+                        <div className={cambio.estadoNuevo ? 'text-secondary small' : ''}>
+                            {cambio.observacion}
+                        </div>
                     )}
                 </li>
             ))}

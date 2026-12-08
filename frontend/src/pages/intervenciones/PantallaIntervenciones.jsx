@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { api } from '../../api/cliente'
-import { formatearFecha, textoUbicacion } from '../../api/formatos'
+import { formatearFecha, textoEstado, textoTipo, textoUbicacion } from '../../api/formatos'
 import useAuth from '../../auth/useAuth'
 import Alerta from '../../components/Alerta'
 import Cargando from '../../components/Cargando'
@@ -44,7 +44,7 @@ function PantallaIntervenciones({ onVerDemanda }) {
                             <option value="">Todos los estados</option>
                             {ESTADOS.map((estado) => (
                                 <option key={estado} value={estado}>
-                                    {estado.replace('_', ' ')}
+                                    {textoEstado(estado)}
                                 </option>
                             ))}
                         </select>
@@ -92,7 +92,7 @@ function PantallaIntervenciones({ onVerDemanda }) {
                                                 {textoUbicacion(i.ejemplar.ubicacion)}
                                             </div>
                                         </td>
-                                        <td>{i.tipoIntervencion.descripcion || i.tipoIntervencion.nombre}</td>
+                                        <td>{textoTipo(i.tipoIntervencion)}</td>
                                         <td><InsigniaEstado valor={i.estado} /></td>
                                         <td>{formatearFecha(i.fechaPlanificada)}</td>
                                         <td>{formatearFecha(i.fechaEjecucion)}</td>

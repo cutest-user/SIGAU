@@ -1,11 +1,19 @@
 import { api } from '../../api/cliente'
-import { formatearFecha, nombreCompleto, textoUbicacion } from '../../api/formatos'
+import {
+    DIAGNOSTICOS,
+    fechaDeHoy,
+    formatearFecha,
+    listaDeEspecies,
+    nombreCompleto,
+    textoEstado,
+    textoUbicacion
+} from '../../api/formatos'
 import useAuth from '../../auth/useAuth'
 import Alerta from '../../components/Alerta'
 import Cargando from '../../components/Cargando'
 import useAccion from '../../hooks/useAccion'
 import useDatos from '../../hooks/useDatos'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useId, useState } from 'react'
 
 function Evidencias({ inspeccion, esInspector, onCerrar }) {
     const cargar = useCallback(
@@ -68,7 +76,9 @@ function Evidencias({ inspeccion, esInspector, onCerrar }) {
                         <div className="col-md-6">
                             <label className="form-label">Enlace a la fotografía o archivo</label>
                             <input
+                                type="url"
                                 className="form-control"
+                                placeholder="https://..."
                                 value={url}
                                 maxLength={500}
                                 onChange={(e) => setUrl(e.target.value)}
@@ -98,37 +108,39 @@ function Evidencias({ inspeccion, esInspector, onCerrar }) {
     )
 }
 
-function FormularioInspeccion({ ejemplares,inspeccion, onGuardada, onCancelar }) {
-    const [ejemplarId, setEjemplarId] = useState('')
-    const [especie, setEspecie] = useState('')
-    const [altura, setAltura] = useState('')
-    const [dap, setDap] = useState('')
-    const [diagnostico, setDiagnostico] = useState('')
-    const [observaciones, setObservaciones] = useState('')
+function FormularioInspeccion({ ejemplares, inspeccion, onGuardada, onCancelar }) {
+    const idEspecies = useId()
+    const [ejemplarId, setEjemplarId] = useState(inspeccion ? String(inspeccion.ejemplar.id) : '')
+    const [fecha, setFecha] = useState(inspeccion?.fecha ?? fechaDeHoy())
+    const [especie, setEspecie] = useState(inspeccion?.especieIdentificada ?? '')
+    const [altura, setAltura] = useState(inspeccion?.altura ?? '')
+    const [dap, setDap] = useState(inspeccion?.dap ?? '')
+    const [diagnostico, setDiagnostico] = useState(inspeccion?.diagnostico ?? '')
+    const [observaciones, setObservaciones] = useState(inspeccion?.observaciones ?? '')
 
-    useEffect(() => {
-        if (!inspeccion) return
+    const especies = listaDeEspecies(ejemplares)
 
-        setEjemplarId(String(inspeccion.ejemplar.id))
-        setEspecie(inspeccion.especieIdentificada || '')
-        setAltura(inspeccion.altura ?? '')
-        setDap(inspeccion.dap ?? '')
-        setDiagnostico(inspeccion.diagnostico || '')
-        setObservaciones(inspeccion.observaciones || '')
-    }, [inspeccion])
-
-
+    // Solo se inspeccionan árboles en pie; al editar se mantiene el elegido.
+    const seleccionables = ejemplares
+        .filter((e) => e.estado === 'ACTIVO' || String(e.id) === ejemplarId)
+        .sort((a, b) => textoUbicacion(a.ubicacion).localeCompare(textoUbicacion(b.ubicacion), 'es'))
 
     const ejemplarSeleccionado = ejemplares.find(
         (e) => String(e.id) === ejemplarId
     )
-    const copiarDatosEjemplar = () => {
+
+    const autocompletar = () => {
         if (!ejemplarSeleccionado) return
 
         setEspecie(ejemplarSeleccionado.especie || '')
         setAltura(ejemplarSeleccionado.altura ?? '')
         setDap(ejemplarSeleccionado.dap ?? '')
     }
+
+    // Un diagnóstico cargado antes de existir la lista se sigue mostrando.
+    const opcionesDiagnostico = diagnostico && !DIAGNOSTICOS.includes(diagnostico)
+        ? [diagnostico, ...DIAGNOSTICOS]
+        : DIAGNOSTICOS
 
     const accion = useAccion(onGuardada)
 
@@ -137,11 +149,12 @@ function FormularioInspeccion({ ejemplares,inspeccion, onGuardada, onCancelar })
 
         const datos = {
             ejemplar: { id: Number(ejemplarId) },
-            especieIdentificada: especie || null,
+            fecha: fecha || null,
+            especieIdentificada: especie.trim() || null,
             altura: altura === '' ? null : Number(altura),
             dap: dap === '' ? null : Number(dap),
-            diagnostico: diagnostico || null,
-            observaciones: observaciones || null
+            diagnostico,
+            observaciones: observaciones.trim() || null
         }
 
         accion.ejecutar(() => {
@@ -156,81 +169,102 @@ function FormularioInspeccion({ ejemplares,inspeccion, onGuardada, onCancelar })
     return (
         <div className="card mb-4">
             <div className="card-body">
-                <h3 className="h5 mb-3">Nueva inspección</h3>
+                <h3 className="h5 mb-3">
+                    {inspeccion ? `Editar inspección #${inspeccion.id}` : 'Nueva inspección'}
+                </h3>
 
                 <form onSubmit={enviar}>
                     <div className="row g-3">
-                        <div className="col-md-6">
+                        <div className="col-md-8">
                             <label className="form-label">Ejemplar</label>
                             <select
                                 className="form-select"
                                 value={ejemplarId}
                                 onChange={(e) => setEjemplarId(e.target.value)}
+                                disabled={Boolean(inspeccion)}
                                 required
                             >
                                 <option value="" disabled>Seleccionar ejemplar</option>
-                                {ejemplares.map((e) => (
+                                {seleccionables.map((e) => (
                                     <option key={e.id} value={e.id}>
-                                        #{e.id} · {e.especie || 'Sin identificar'} · {textoUbicacion(e.ubicacion)}
+                                        {textoUbicacion(e.ubicacion)} · #{e.id} · {e.especie || 'Sin identificar'}
                                     </option>
                                 ))}
                             </select>
-                            {ejemplarSeleccionado && (
-                                <div className="col-12">
-                                    <div className="card bg-light">
-                                        <div className="card-body">
-                                            <h4 className="h6 mb-3">
-                                                Datos registrados del ejemplar #{ejemplarSeleccionado.id}
-                                            </h4>
+                        </div>
 
-                                            <div className="row g-2">
-                                                <div className="col-md-4">
-                                                    <strong>Especie:</strong>{' '}
-                                                    {ejemplarSeleccionado.especie || 'Sin identificar'}
-                                                </div>
+                        <div className="col-md-4">
+                            <label className="form-label">Fecha</label>
+                            <input
+                                type="date"
+                                className="form-control"
+                                value={fecha}
+                                max={fechaDeHoy()}
+                                onChange={(e) => setFecha(e.target.value)}
+                                required
+                            />
+                        </div>
 
-                                                <div className="col-md-4">
-                                                    <strong>Estado:</strong>{' '}
-                                                    {ejemplarSeleccionado.estado || 'Sin registrar'}
-                                                </div>
+                        {ejemplarSeleccionado && (
+                            <div className="col-12">
+                                <div className="card bg-light">
+                                    <div className="card-body">
+                                        <h4 className="h6 mb-3">
+                                            Datos registrados del ejemplar #{ejemplarSeleccionado.id}
+                                        </h4>
 
-                                                <div className="col-md-4">
-                                                    <strong>Ubicación:</strong>{' '}
-                                                    {textoUbicacion(ejemplarSeleccionado.ubicacion)}
-                                                </div>
-
-                                                <div className="col-md-4">
-                                                    <strong>Altura:</strong>{' '}
-                                                    {ejemplarSeleccionado.altura ?? 'Sin registrar'}
-                                                </div>
-
-                                                <div className="col-md-4">
-                                                    <strong>DAP:</strong>{' '}
-                                                    {ejemplarSeleccionado.dap ?? 'Sin registrar'}
-                                                </div>
-
-                                                <div className="col-12">
-                                                    <strong>Observaciones:</strong>{' '}
-                                                    {ejemplarSeleccionado.observaciones || 'Sin observaciones'}
-                                                </div>
+                                        <div className="row g-2">
+                                            <div className="col-md-4">
+                                                <strong>Especie:</strong>{' '}
+                                                {ejemplarSeleccionado.especie || 'Sin identificar'}
                                             </div>
 
-                                            <button
-                                                type="button"
-                                                className="btn btn-sm btn-outline-success mt-3"
-                                                onClick={copiarDatosEjemplar}
-                                            >
-                                                Copiar especie, altura y DAP al formulario
-                                            </button>
+                                            <div className="col-md-4">
+                                                <strong>Estado:</strong>{' '}
+                                                {textoEstado(ejemplarSeleccionado.estado)}
+                                            </div>
+
+                                            <div className="col-md-4">
+                                                <strong>Ubicación:</strong>{' '}
+                                                {textoUbicacion(ejemplarSeleccionado.ubicacion)}
+                                            </div>
+
+                                            <div className="col-md-4">
+                                                <strong>Altura:</strong>{' '}
+                                                {ejemplarSeleccionado.altura != null
+                                                    ? `${ejemplarSeleccionado.altura} m`
+                                                    : 'Sin registrar'}
+                                            </div>
+
+                                            <div className="col-md-4">
+                                                <strong>DAP:</strong>{' '}
+                                                {ejemplarSeleccionado.dap != null
+                                                    ? `${ejemplarSeleccionado.dap} cm`
+                                                    : 'Sin registrar'}
+                                            </div>
+
+                                            <div className="col-12">
+                                                <strong>Observaciones:</strong>{' '}
+                                                {ejemplarSeleccionado.observaciones || 'Sin observaciones'}
+                                            </div>
+                                        </div>
+
+                                        <button
+                                            type="button"
+                                            className="btn btn-sm btn-outline-success mt-3"
+                                            onClick={autocompletar}
+                                        >
+                                            Autocompletar especie, altura y DAP
+                                        </button>
+
+                                        <div className="text-secondary small mt-2">
+                                            Si la especie, la altura o el DAP que cargás son distintos a los
+                                            registrados, el ejemplar se actualiza y el cambio queda en su historial.
                                         </div>
                                     </div>
                                 </div>
-                            )}
-
-
-
-
-                        </div>
+                            </div>
+                        )}
 
                         <div className="col-md-6">
                             <label className="form-label">Especie identificada</label>
@@ -238,8 +272,15 @@ function FormularioInspeccion({ ejemplares,inspeccion, onGuardada, onCancelar })
                                 className="form-control"
                                 value={especie}
                                 maxLength={100}
+                                list={idEspecies}
+                                autoComplete="off"
                                 onChange={(e) => setEspecie(e.target.value)}
                             />
+                            <datalist id={idEspecies}>
+                                {especies.map((nombre) => (
+                                    <option key={nombre} value={nombre} />
+                                ))}
+                            </datalist>
                         </div>
 
                         <div className="col-6 col-md-3">
@@ -247,6 +288,7 @@ function FormularioInspeccion({ ejemplares,inspeccion, onGuardada, onCancelar })
                             <input
                                 type="number"
                                 min="0"
+                                max="60"
                                 step="0.01"
                                 className="form-control"
                                 value={altura}
@@ -259,6 +301,7 @@ function FormularioInspeccion({ ejemplares,inspeccion, onGuardada, onCancelar })
                             <input
                                 type="number"
                                 min="0"
+                                max="500"
                                 step="0.01"
                                 className="form-control"
                                 value={dap}
@@ -268,11 +311,17 @@ function FormularioInspeccion({ ejemplares,inspeccion, onGuardada, onCancelar })
 
                         <div className="col-md-6">
                             <label className="form-label">Diagnóstico</label>
-                            <input
-                                className="form-control"
+                            <select
+                                className="form-select"
                                 value={diagnostico}
                                 onChange={(e) => setDiagnostico(e.target.value)}
-                            />
+                                required
+                            >
+                                <option value="" disabled>Seleccionar diagnóstico</option>
+                                {opcionesDiagnostico.map((opcion) => (
+                                    <option key={opcion} value={opcion}>{opcion}</option>
+                                ))}
+                            </select>
                         </div>
 
                         <div className="col-12">
@@ -280,8 +329,10 @@ function FormularioInspeccion({ ejemplares,inspeccion, onGuardada, onCancelar })
                             <textarea
                                 className="form-control"
                                 rows="2"
+                                maxLength={2000}
                                 value={observaciones}
                                 onChange={(e) => setObservaciones(e.target.value)}
+                                required={diagnostico.startsWith('Otro')}
                             />
                         </div>
                     </div>
@@ -329,7 +380,7 @@ function PantallaInspecciones() {
                     </p>
                 </div>
 
-                {esInspector && !mostrandoForm && (
+                {esInspector && !mostrandoForm && !editando && (
                     <button className="btn btn-success" onClick={() => setMostrandoForm(true)}>
                         + Nueva inspección
                     </button>
@@ -338,8 +389,9 @@ function PantallaInspecciones() {
 
             <Alerta>{error}</Alerta>
 
-            {(mostrandoForm || editando) && datos && (
+            {esInspector && (mostrandoForm || editando) && datos && (
                 <FormularioInspeccion
+                    key={editando?.id ?? 'nueva'}
                     ejemplares={datos.ejemplares}
                     inspeccion={editando}
                     onCancelar={() => {
@@ -402,6 +454,7 @@ function PantallaInspecciones() {
                                                     className="btn btn-sm btn-outline-primary me-2"
                                                     onClick={() => {
                                                         setMostrandoForm(false)
+                                                        setSeleccionada(null)
                                                         setEditando(i)
                                                     }}
                                                 >

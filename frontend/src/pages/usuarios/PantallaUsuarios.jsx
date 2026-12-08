@@ -1,16 +1,27 @@
 import { useCallback, useState } from 'react'
 import { api } from '../../api/cliente'
+import { ROLES, textoRol } from '../../api/formatos'
 import useAuth from '../../auth/useAuth'
 import Alerta from '../../components/Alerta'
 import Cargando from '../../components/Cargando'
 import useAccion from '../../hooks/useAccion'
 import useDatos from '../../hooks/useDatos'
 
-const ROLES = { 1: 'Inspector', 2: 'Administrativo' }
 const FORMULARIO_VACIO = { nombre: '', apellido: '', email: '', password: '', rolId: '1' }
 
-function FormularioUsuario({ onGuardado, onCancelar }) {
-    const [valores, setValores] = useState(FORMULARIO_VACIO)
+function FormularioUsuario({ usuario, esPropio, onGuardado, onCancelar }) {
+    const editando = Boolean(usuario)
+    const [valores, setValores] = useState(
+        editando
+            ? {
+                nombre: usuario.nombre,
+                apellido: usuario.apellido,
+                email: usuario.email,
+                password: '',
+                rolId: String(usuario.rolId)
+            }
+            : FORMULARIO_VACIO
+    )
     const accion = useAccion(onGuardado)
 
     const cambiar = (campo) => (evento) =>
@@ -18,17 +29,27 @@ function FormularioUsuario({ onGuardado, onCancelar }) {
 
     const enviar = (evento) => {
         evento.preventDefault()
-        accion.ejecutar(() => api.post('/api/usuarios', {
-            ...valores,
+
+        const datos = {
+            nombre: valores.nombre.trim(),
+            apellido: valores.apellido.trim(),
+            email: valores.email.trim(),
+            password: valores.password || null,
             rolId: Number(valores.rolId),
-            activo: true
-        }))
+            activo: editando ? usuario.activo : true
+        }
+
+        accion.ejecutar(() => editando
+            ? api.put(`/api/usuarios/${usuario.id}`, datos)
+            : api.post('/api/usuarios', datos))
     }
 
     return (
         <form onSubmit={enviar} className="card mb-4">
             <div className="card-body">
-                <h3 className="h5 mb-3">Nuevo usuario</h3>
+                <h3 className="h5 mb-3">
+                    {editando ? `Modificar a ${usuario.nombre} ${usuario.apellido}` : 'Nuevo usuario'}
+                </h3>
 
                 <div className="row g-3">
                     <div className="col-md-6">
@@ -63,7 +84,9 @@ function FormularioUsuario({ onGuardado, onCancelar }) {
                         />
                     </div>
                     <div className="col-md-3">
-                        <label className="form-label">Contraseña</label>
+                        <label className="form-label">
+                            {editando ? 'Nueva contraseña' : 'Contraseña'}
+                        </label>
                         <input
                             type="password"
                             className="form-control"
@@ -72,7 +95,8 @@ function FormularioUsuario({ onGuardado, onCancelar }) {
                             maxLength={72}
                             onChange={cambiar('password')}
                             autoComplete="new-password"
-                            required
+                            placeholder={editando ? 'Sin cambios' : ''}
+                            required={!editando}
                         />
                     </div>
                     <div className="col-md-3">
@@ -81,9 +105,11 @@ function FormularioUsuario({ onGuardado, onCancelar }) {
                             className="form-select"
                             value={valores.rolId}
                             onChange={cambiar('rolId')}
+                            disabled={esPropio}
                         >
-                            <option value="1">Inspector</option>
-                            <option value="2">Administrativo</option>
+                            {Object.entries(ROLES).map(([id, nombre]) => (
+                                <option key={id} value={id}>{nombre}</option>
+                            ))}
                         </select>
                     </div>
                 </div>
@@ -92,7 +118,7 @@ function FormularioUsuario({ onGuardado, onCancelar }) {
 
                 <div className="d-flex gap-2 mt-3">
                     <button className="btn btn-success" disabled={accion.enviando}>
-                        Crear usuario
+                        {editando ? 'Guardar cambios' : 'Crear usuario'}
                     </button>
                     <button type="button" className="btn btn-outline-secondary" onClick={onCancelar}>
                         Cancelar
@@ -108,9 +134,16 @@ function PantallaUsuarios() {
     const cargar = useCallback(() => api.get('/api/usuarios'), [])
     const { datos, error, cargando, recargar } = useDatos(cargar)
     const [mostrandoForm, setMostrandoForm] = useState(false)
+    const [editando, setEditando] = useState(null)
     const cambio = useAccion(recargar)
 
-    const alternarActivo = (usuario) =>
+    const alternarActivo = (usuario) => {
+        const accion = usuario.activo ? 'dar de baja' : 'dar de alta'
+
+        if (!window.confirm(`¿Querés ${accion} a ${usuario.nombre} ${usuario.apellido}?`)) {
+            return
+        }
+
         cambio.ejecutar(() => api.put(`/api/usuarios/${usuario.id}`, {
             nombre: usuario.nombre,
             apellido: usuario.apellido,
@@ -118,6 +151,15 @@ function PantallaUsuarios() {
             rolId: usuario.rolId,
             activo: !usuario.activo
         }))
+    }
+
+    const cerrarFormulario = () => {
+        setMostrandoForm(false)
+        setEditando(null)
+    }
+
+    const usuarios = [...(datos ?? [])].sort((a, b) =>
+        `${a.apellido} ${a.nombre}`.localeCompare(`${b.apellido} ${b.nombre}`, 'es'))
 
     return (
         <div>
@@ -125,22 +167,25 @@ function PantallaUsuarios() {
                 <div>
                     <h2 className="h3 mb-1">Usuarios</h2>
                     <p className="text-secondary mb-0">
-                        Alta y administración de las personas que usan el sistema.
+                        Alta, baja y modificación de las personas que usan el sistema.
                     </p>
                 </div>
 
-                {!mostrandoForm && (
+                {!mostrandoForm && !editando && (
                     <button className="btn btn-success" onClick={() => setMostrandoForm(true)}>
                         + Nuevo usuario
                     </button>
                 )}
             </div>
 
-            {mostrandoForm && (
+            {(mostrandoForm || editando) && (
                 <FormularioUsuario
-                    onCancelar={() => setMostrandoForm(false)}
+                    key={editando?.id ?? 'nuevo'}
+                    usuario={editando}
+                    esPropio={editando?.id === actual.id}
+                    onCancelar={cerrarFormulario}
                     onGuardado={() => {
-                        setMostrandoForm(false)
+                        cerrarFormulario()
                         recargar()
                     }}
                 />
@@ -165,24 +210,33 @@ function PantallaUsuarios() {
                                 </tr>
                                 </thead>
                                 <tbody>
-                                {(datos ?? []).map((u) => (
+                                {usuarios.map((u) => (
                                     <tr key={u.id}>
                                         <td>{u.nombre} {u.apellido}</td>
                                         <td>{u.email}</td>
-                                        <td>{ROLES[u.rolId]}</td>
+                                        <td>{textoRol(u.rolId)}</td>
                                         <td>
                                             <span className={`badge text-bg-${u.activo ? 'success' : 'secondary'}`}>
-                                                {u.activo ? 'Activo' : 'Inactivo'}
+                                                {u.activo ? 'Activo' : 'De baja'}
                                             </span>
                                         </td>
-                                        <td className="text-end">
+                                        <td className="text-end text-nowrap">
+                                            <button
+                                                className="btn btn-sm btn-outline-primary me-2"
+                                                onClick={() => {
+                                                    setMostrandoForm(false)
+                                                    setEditando(u)
+                                                }}
+                                            >
+                                                Modificar
+                                            </button>
                                             {u.id !== actual.id && (
                                                 <button
-                                                    className="btn btn-sm btn-outline-secondary"
+                                                    className={`btn btn-sm ${u.activo ? 'btn-outline-danger' : 'btn-outline-success'}`}
                                                     disabled={cambio.enviando}
                                                     onClick={() => alternarActivo(u)}
                                                 >
-                                                    {u.activo ? 'Desactivar' : 'Activar'}
+                                                    {u.activo ? 'Dar de baja' : 'Dar de alta'}
                                                 </button>
                                             )}
                                         </td>

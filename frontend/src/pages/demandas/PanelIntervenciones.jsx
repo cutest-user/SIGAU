@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { api } from '../../api/cliente'
-import { formatearFecha } from '../../api/formatos'
+import { fechaDeHoy, formatearFecha, textoTipo } from '../../api/formatos'
 import Alerta from '../../components/Alerta'
 import InsigniaEstado from '../../components/InsigniaEstado'
 import AccionesIntervencion from '../intervenciones/AccionesIntervencion'
@@ -71,7 +71,7 @@ function PanelIntervenciones({ demanda, intervenciones, asociaciones, abierta, e
                             <tr key={i.id}>
                                 <td>{i.id}</td>
                                 <td>#{i.ejemplar.id}</td>
-                                <td>{i.tipoIntervencion.descripcion || i.tipoIntervencion.nombre}</td>
+                                <td>{textoTipo(i.tipoIntervencion)}</td>
                                 <td><InsigniaEstado valor={i.estado} /></td>
                                 <td>{formatearFecha(i.fechaPlanificada)}</td>
                                 <td>{formatearFecha(i.fechaEjecucion)}</td>
@@ -120,7 +120,7 @@ function PanelIntervenciones({ demanda, intervenciones, asociaciones, abierta, e
                                 <option value="" disabled>Seleccionar</option>
                                 {(tipos.datos ?? []).map((t) => (
                                     <option key={t.id} value={t.id}>
-                                        {t.descripcion || t.nombre}
+                                        {textoTipo(t)}
                                     </option>
                                 ))}
                             </select>
@@ -137,7 +137,7 @@ function PanelIntervenciones({ demanda, intervenciones, asociaciones, abierta, e
                                 <option value="">Ninguna</option>
                                 {posiblesPrevias.map((i) => (
                                     <option key={i.id} value={i.id}>
-                                        #{i.id} · {i.tipoIntervencion.descripcion || i.tipoIntervencion.nombre}
+                                        #{i.id} · {textoTipo(i.tipoIntervencion)}
                                     </option>
                                 ))}
                             </select>
@@ -148,6 +148,7 @@ function PanelIntervenciones({ demanda, intervenciones, asociaciones, abierta, e
                             <input
                                 type="date"
                                 className="form-control"
+                                min={fechaDeHoy()}
                                 value={fechaPlanificada}
                                 onChange={(e) => setFechaPlanificada(e.target.value)}
                             />
@@ -157,6 +158,7 @@ function PanelIntervenciones({ demanda, intervenciones, asociaciones, abierta, e
                             <label className="form-label">Observaciones</label>
                             <input
                                 className="form-control"
+                                maxLength={1000}
                                 value={observaciones}
                                 onChange={(e) => setObservaciones(e.target.value)}
                             />

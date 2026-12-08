@@ -1,28 +1,40 @@
 import { useCallback, useState } from 'react'
 import { api, mensajeDeError } from '../../api/cliente'
-import { formatearFecha, textoUbicacion } from '../../api/formatos'
-import { guardarUbicacion, UBICACION_VACIA } from '../../api/ubicaciones'
+import { formatearFecha, textoOrigen, textoTipo, textoUbicacion } from '../../api/formatos'
+import { guardarUbicacion, UBICACION_VACIA, ubicacionParaFormulario } from '../../api/ubicaciones'
 import Alerta from '../../components/Alerta'
 import CamposUbicacion from '../../components/CamposUbicacion'
 import InsigniaEstado from '../../components/InsigniaEstado'
 import useDatos from '../../hooks/useDatos'
 
-function FormularioDemanda({ onCancelar, onGuardada }) {
+function FormularioDemanda({ demanda, onCancelar, onGuardada }) {
+    const editando = Boolean(demanda)
+
     const cargarOrigenes = useCallback(() => api.get('/api/origenes-demanda'), [])
     const cargarTipos = useCallback(() => api.get('/api/tipos-intervencion'), [])
     const origenes = useDatos(cargarOrigenes)
     const tipos = useDatos(cargarTipos)
 
-    const [origenId, setOrigenId] = useState('')
-    const [motivo, setMotivo] = useState('')
-    const [descripcion, setDescripcion] = useState('')
-    const [prioridad, setPrioridad] = useState('MEDIA')
-    const [observaciones, setObservaciones] = useState('')
-    const [ubicacion, setUbicacion] = useState(UBICACION_VACIA)
+    const [origenId, setOrigenId] = useState(demanda?.origen?.id ? String(demanda.origen.id) : '')
+    const [motivo, setMotivo] = useState(demanda?.motivo ?? '')
+    const [descripcion, setDescripcion] = useState(demanda?.descripcion ?? '')
+    const [prioridad, setPrioridad] = useState(demanda?.prioridad ?? 'MEDIA')
+    const [observaciones, setObservaciones] = useState(demanda?.observaciones ?? '')
+    const [ubicacion, setUbicacion] = useState(
+        editando ? ubicacionParaFormulario(demanda.ubicacion) : UBICACION_VACIA
+    )
     const [ubicacionGuardada, setUbicacionGuardada] = useState(null)
     const [similares, setSimilares] = useState([])
     const [error, setError] = useState('')
     const [enviando, setEnviando] = useState(false)
+
+    const listaOrigenes = origenes.datos ?? []
+    const origenValido = listaOrigenes.some((o) => String(o.id) === origenId)
+
+    // Con un solo origen posible (inspector: Oficio) se elige solo.
+    const origenElegido = origenValido
+        ? origenId
+        : listaOrigenes.length === 1 ? String(listaOrigenes[0].id) : ''
 
     const cambiarUbicacion = (valor) => {
         setUbicacion(valor)
@@ -38,6 +50,21 @@ function FormularioDemanda({ onCancelar, onGuardada }) {
             const lugar = ubicacionGuardada ?? await guardarUbicacion(ubicacion)
             setUbicacionGuardada(lugar)
 
+            const datos = {
+                origenId: Number(origenElegido),
+                ubicacionId: lugar.id,
+                motivo,
+                descripcion: descripcion.trim() || null,
+                prioridad,
+                observaciones: observaciones.trim() || null
+            }
+
+            if (editando) {
+                await api.put(`/api/demandas/${demanda.id}`, datos)
+                onGuardada(demanda.id)
+                return
+            }
+
             if (!confirmado) {
                 const abiertas = await api.get(
                     `/api/demandas/posibles-duplicadas?ubicacionId=${lugar.id}`
@@ -50,16 +77,9 @@ function FormularioDemanda({ onCancelar, onGuardada }) {
                 }
             }
 
-            const demanda = await api.post('/api/demandas', {
-                origenId: Number(origenId),
-                ubicacionId: lugar.id,
-                motivo,
-                descripcion: descripcion || null,
-                prioridad,
-                observaciones: observaciones || null
-            })
+            const nueva = await api.post('/api/demandas', datos)
 
-            onGuardada(demanda.id)
+            onGuardada(nueva.id)
         } catch (fallo) {
             setError(mensajeDeError(fallo))
             setEnviando(false)
@@ -68,15 +88,25 @@ function FormularioDemanda({ onCancelar, onGuardada }) {
 
     const enviar = (evento) => {
         evento.preventDefault()
+
+        if (!origenElegido) {
+            setError('Elegí el origen de la demanda.')
+            return
+        }
+
         guardar(false)
     }
 
     return (
         <div>
             <div className="mb-4">
-                <h2 className="h3 mb-1">Nueva demanda</h2>
+                <h2 className="h3 mb-1">
+                    {editando ? `Corregir demanda #${demanda.id}` : 'Nueva demanda'}
+                </h2>
                 <p className="text-secondary mb-0">
-                    Registro de una nueva demanda de arbolado urbano.
+                    {editando
+                        ? 'Los cambios quedan registrados en el historial de la demanda.'
+                        : 'Registro de una nueva demanda de arbolado urbano.'}
                 </p>
             </div>
 
@@ -93,11 +123,11 @@ function FormularioDemanda({ onCancelar, onGuardada }) {
                             </p>
 
                             <ul className="mb-3">
-                                {similares.map((demanda) => (
-                                    <li key={demanda.id}>
-                                        #{demanda.id} · {demanda.motivo} ·{' '}
-                                        {formatearFecha(demanda.fecha)}{' '}
-                                        <InsigniaEstado valor={demanda.estado} />
+                                {similares.map((similar) => (
+                                    <li key={similar.id}>
+                                        #{similar.id} · {textoTipo({ nombre: similar.motivo })} ·{' '}
+                                        {formatearFecha(similar.fecha)}{' '}
+                                        <InsigniaEstado valor={similar.estado} />
                                     </li>
                                 ))}
                             </ul>
@@ -126,14 +156,14 @@ function FormularioDemanda({ onCancelar, onGuardada }) {
                                 <label className="form-label">Origen de la demanda</label>
                                 <select
                                     className="form-select"
-                                    value={origenId}
+                                    value={origenElegido}
                                     onChange={(e) => setOrigenId(e.target.value)}
                                     required
                                 >
                                     <option value="" disabled>Seleccionar origen</option>
-                                    {(origenes.datos ?? []).map((origen) => (
+                                    {listaOrigenes.map((origen) => (
                                         <option key={origen.id} value={origen.id}>
-                                            {origen.descripcion || origen.nombre}
+                                            {textoOrigen(origen)}
                                         </option>
                                     ))}
                                 </select>
@@ -150,7 +180,7 @@ function FormularioDemanda({ onCancelar, onGuardada }) {
                                     <option value="" disabled>Seleccionar motivo</option>
                                     {(tipos.datos ?? []).map((tipo) => (
                                         <option key={tipo.id} value={tipo.nombre}>
-                                            {tipo.descripcion || tipo.nombre}
+                                            {textoTipo(tipo)}
                                         </option>
                                     ))}
                                 </select>
@@ -161,6 +191,7 @@ function FormularioDemanda({ onCancelar, onGuardada }) {
                                 <textarea
                                     className="form-control"
                                     rows="3"
+                                    maxLength={2000}
                                     value={descripcion}
                                     onChange={(e) => setDescripcion(e.target.value)}
                                     placeholder="Descripción de la demanda"
@@ -191,6 +222,7 @@ function FormularioDemanda({ onCancelar, onGuardada }) {
                                 <textarea
                                     className="form-control"
                                     rows="2"
+                                    maxLength={2000}
                                     value={observaciones}
                                     onChange={(e) => setObservaciones(e.target.value)}
                                 />
@@ -199,7 +231,9 @@ function FormularioDemanda({ onCancelar, onGuardada }) {
 
                         <div className="d-flex gap-2 mt-4">
                             <button className="btn btn-success" disabled={enviando}>
-                                {enviando ? 'Guardando...' : 'Guardar demanda'}
+                                {enviando
+                                    ? 'Guardando...'
+                                    : editando ? 'Guardar corrección' : 'Guardar demanda'}
                             </button>
                             <button
                                 className="btn btn-outline-secondary"

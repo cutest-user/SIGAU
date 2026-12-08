@@ -1,4 +1,4 @@
-import { nombreCompleto } from '../api/formatos'
+import { nombreCompleto, textoRol } from '../api/formatos'
 import useAuth from '../auth/useAuth'
 
 function Header({ onMenu }) {
@@ -23,10 +23,11 @@ function Header({ onMenu }) {
                 </div>
             </div>
 
-            <div className="text-end">
-                <div className="small">{nombreCompleto(usuario)}</div>
+            <div className="text-end lh-sm">
+                <div className="fw-semibold">{nombreCompleto(usuario)}</div>
+                <div className="small opacity-75">{textoRol(usuario?.rolId)}</div>
                 <button
-                    className="btn btn-link btn-sm text-white p-0"
+                    className="btn btn-outline-light btn-sm mt-2"
                     type="button"
                     onClick={cerrarSesion}
                 >

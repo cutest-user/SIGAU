@@ -12,9 +12,9 @@ function PantallaCertificaciones({ onVerDemanda }) {
     return (
         <div>
             <div className="mb-4">
-                <h2 className="h3 mb-1">Certificaciones</h2>
+                <h2 className="h3 mb-1">Certificaciones de demandas</h2>
                 <p className="text-secondary mb-0">
-                    Órdenes de trabajo con las que se cierran las demandas.
+                    Números de orden de SAP con los que se cierran las demandas.
                 </p>
             </div>
 
@@ -29,18 +29,17 @@ function PantallaCertificaciones({ onVerDemanda }) {
                             <table className="table table-hover align-middle">
                                 <thead>
                                 <tr>
-                                    <th>Orden</th>
+                                    <th>Orden de SAP</th>
                                     <th>Demanda</th>
                                     <th>Fecha</th>
                                     <th>Estado</th>
-                                    <th>Responsable</th>
-                                    <th>Observaciones</th>
+                                    <th>Certificó</th>
                                 </tr>
                                 </thead>
                                 <tbody>
                                 {(datos ?? []).length === 0 && (
                                     <tr>
-                                        <td colSpan="6" className="text-center text-secondary py-4">
+                                        <td colSpan="5" className="text-center text-secondary py-4">
                                             No hay certificaciones registradas.
                                         </td>
                                     </tr>
@@ -57,9 +56,10 @@ function PantallaCertificaciones({ onVerDemanda }) {
                                             </button>
                                         </td>
                                         <td>{formatearFecha(c.fecha)}</td>
-                                        <td>{c.estado}</td>
+                                        <td>
+                                            <span className="badge text-bg-success">Aprobada</span>
+                                        </td>
                                         <td>{nombreCompleto(c.usuario)}</td>
-                                        <td>{c.observaciones || '—'}</td>
                                     </tr>
                                 ))}
                                 </tbody>

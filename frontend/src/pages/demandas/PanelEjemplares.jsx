@@ -6,7 +6,7 @@ import InsigniaEstado from '../../components/InsigniaEstado'
 import useAccion from '../../hooks/useAccion'
 import useDatos from '../../hooks/useDatos'
 
-function PanelEjemplares({ demanda, asociaciones, abierta, onCambio }) {
+function PanelEjemplares({ demanda, asociaciones, abierta, esInspector, onCambio }) {
     const cargar = useCallback(() => api.get('/api/ejemplares'), [])
     const { datos } = useDatos(cargar)
     const [ejemplarId, setEjemplarId] = useState('')
@@ -19,12 +19,25 @@ function PanelEjemplares({ demanda, asociaciones, abierta, onCambio }) {
     })
 
     const asociados = new Set(asociaciones.map((a) => a.ejemplar.id))
-    const mismaZona = (ejemplar) =>
-        demanda.ubicacion && ejemplar.ubicacion?.id === demanda.ubicacion.id ? 1 : 0
+    const mismaDireccion = (ejemplar) =>
+        Boolean(demanda.ubicacion) && ejemplar.ubicacion?.id === demanda.ubicacion.id
+    const mismaCalle = (ejemplar) =>
+        Boolean(demanda.ubicacion?.calle)
+        && ejemplar.ubicacion?.calle === demanda.ubicacion.calle
 
     const disponibles = (datos ?? [])
         .filter((e) => !asociados.has(e.id) && e.estado === 'ACTIVO')
-        .sort((a, b) => mismaZona(b) - mismaZona(a))
+        .sort((a, b) => b.id - a.id)
+
+    const enLaDireccion = disponibles.filter(mismaDireccion)
+    const enLaCalle = disponibles.filter((e) => !mismaDireccion(e) && mismaCalle(e))
+    const otros = disponibles.filter((e) => !mismaDireccion(e) && !mismaCalle(e))
+
+    const opcion = (e) => (
+        <option key={e.id} value={e.id}>
+            #{e.id} · {e.especie || 'Sin identificar'} · {textoUbicacion(e.ubicacion)}
+        </option>
+    )
 
     const asociar = (evento) => {
         evento.preventDefault()
@@ -72,7 +85,7 @@ function PanelEjemplares({ demanda, asociaciones, abierta, onCambio }) {
                     </table>
                 </div>
 
-                {abierta && (
+                {abierta && esInspector && (
                     <form onSubmit={asociar} className="row g-2 align-items-end">
                         <div className="col-md-6">
                             <label className="form-label">Asociar ejemplar</label>
@@ -83,12 +96,21 @@ function PanelEjemplares({ demanda, asociaciones, abierta, onCambio }) {
                                 required
                             >
                                 <option value="" disabled>Seleccionar ejemplar</option>
-                                {disponibles.map((e) => (
-                                    <option key={e.id} value={e.id}>
-                                        #{e.id} · {e.especie || 'Sin identificar'} ·{' '}
-                                        {textoUbicacion(e.ubicacion)}
-                                    </option>
-                                ))}
+                                {enLaDireccion.length > 0 && (
+                                    <optgroup label="En la dirección de la demanda">
+                                        {enLaDireccion.map(opcion)}
+                                    </optgroup>
+                                )}
+                                {enLaCalle.length > 0 && (
+                                    <optgroup label="En la misma calle">
+                                        {enLaCalle.map(opcion)}
+                                    </optgroup>
+                                )}
+                                {otros.length > 0 && (
+                                    <optgroup label="Otros ejemplares">
+                                        {otros.map(opcion)}
+                                    </optgroup>
+                                )}
                             </select>
                         </div>
 
@@ -99,6 +121,7 @@ function PanelEjemplares({ demanda, asociaciones, abierta, onCambio }) {
                                 value={observacion}
                                 maxLength={255}
                                 onChange={(e) => setObservacion(e.target.value)}
+                                placeholder="Opcional"
                             />
                         </div>
 
@@ -109,7 +132,8 @@ function PanelEjemplares({ demanda, asociaciones, abierta, onCambio }) {
                         </div>
 
                         <div className="col-12 text-secondary small">
-                            Si el árbol no figura en la lista, primero hay que registrarlo en Ejemplares.
+                            Primero aparecen los ejemplares de la misma dirección y de la misma calle.
+                            Si el árbol no figura en la lista, hay que registrarlo en Ejemplares.
                         </div>
                     </form>
                 )}

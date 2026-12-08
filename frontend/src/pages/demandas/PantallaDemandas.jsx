@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { api } from '../../api/cliente'
-import { formatearFecha, textoUbicacion } from '../../api/formatos'
+import { formatearFecha, textoEstado, textoOrigen, textoUbicacion } from '../../api/formatos'
 import Alerta from '../../components/Alerta'
 import Cargando from '../../components/Cargando'
 import InsigniaEstado from '../../components/InsigniaEstado'
@@ -52,7 +52,7 @@ function PantallaDemandas({ onNuevaDemanda, onVerDetalle }) {
                             <option value="">Todos los estados</option>
                             {ESTADOS.map((estado) => (
                                 <option key={estado} value={estado}>
-                                    {estado.replace('_', ' ')}
+                                    {textoEstado(estado)}
                                 </option>
                             ))}
                         </select>
@@ -67,6 +67,7 @@ function PantallaDemandas({ onNuevaDemanda, onVerDetalle }) {
                                 <tr>
                                     <th>ID</th>
                                     <th>Ingreso</th>
+                                    <th>Origen</th>
                                     <th>Motivo</th>
                                     <th>Ubicación</th>
                                     <th>Prioridad</th>
@@ -78,7 +79,7 @@ function PantallaDemandas({ onNuevaDemanda, onVerDetalle }) {
                                 <tbody>
                                 {demandas.length === 0 && (
                                     <tr>
-                                        <td colSpan="7" className="text-center text-secondary py-5">
+                                        <td colSpan="8" className="text-center text-secondary py-5">
                                             No hay demandas para mostrar.
                                         </td>
                                     </tr>
@@ -88,7 +89,8 @@ function PantallaDemandas({ onNuevaDemanda, onVerDetalle }) {
                                     <tr key={demanda.id}>
                                         <td>{demanda.id}</td>
                                         <td>{formatearFecha(demanda.fecha)}</td>
-                                        <td>{demanda.motivo}</td>
+                                        <td>{textoOrigen(demanda.origen)}</td>
+                                        <td>{textoEstado(demanda.motivo)}</td>
                                         <td>{textoUbicacion(demanda.ubicacion)}</td>
                                         <td><InsigniaEstado valor={demanda.prioridad} /></td>
                                         <td><InsigniaEstado valor={demanda.estado} /></td>

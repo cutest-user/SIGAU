@@ -5,6 +5,7 @@ import { ContextoAuth } from './contexto'
 const CLAVE_USUARIO = 'sigau.usuario'
 const ROL_INSPECTOR = 1
 const ROL_ADMINISTRATIVO = 2
+const ROL_ADMINISTRADOR = 3
 
 function leerUsuarioGuardado() {
     if (!hayToken()) return null
@@ -54,7 +55,11 @@ function AuthProvider({ children }) {
         iniciarSesion,
         cerrarSesion,
         esInspector: usuario?.rolId === ROL_INSPECTOR,
+        // El administrador tiene los mismos permisos que el personal
+        // administrativo y además gestiona usuarios.
         esAdministrativo: usuario?.rolId === ROL_ADMINISTRATIVO
+            || usuario?.rolId === ROL_ADMINISTRADOR,
+        esAdministrador: usuario?.rolId === ROL_ADMINISTRADOR
     }
 
     return (

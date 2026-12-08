@@ -1,77 +1,23 @@
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 import { api } from '../../api/cliente'
-import { formatearFecha } from '../../api/formatos'
+import { formatearFecha, nombreCompleto, textoEstado } from '../../api/formatos'
 import Alerta from '../../components/Alerta'
 import Cargando from '../../components/Cargando'
 import InsigniaEstado from '../../components/InsigniaEstado'
-import useAccion from '../../hooks/useAccion'
 import useDatos from '../../hooks/useDatos'
-
-const ESTADOS = ['PENDIENTE', 'ENVIADA', 'CONFIRMADA', 'RECHAZADA']
-
-function FilaDerivacion({ derivacion, onVerDemanda, onCambio }) {
-    const [estado, setEstado] = useState(derivacion.estado)
-    const [referencia, setReferencia] = useState(derivacion.referenciaExterna ?? '')
-    const { ejecutar, error, enviando } = useAccion(onCambio)
-
-    const actualizar = () =>
-        ejecutar(() => api.patch(`/api/derivaciones/${derivacion.id}/estado`, {
-            estado,
-            referenciaExterna: referencia || null
-        }))
-
-    return (
-        <tr>
-            <td>{derivacion.id}</td>
-            <td>
-                <button className="btn btn-link p-0" onClick={() => onVerDemanda(derivacion.demanda.id)}>
-                    #{derivacion.demanda.id}
-                </button>
-            </td>
-            <td>{derivacion.sistemaDestino}</td>
-            <td>{formatearFecha(derivacion.fecha)}</td>
-            <td><InsigniaEstado valor={derivacion.estado} /></td>
-            <td>
-                <div className="d-flex gap-1 flex-wrap">
-                    <select
-                        className="form-select form-select-sm w-auto"
-                        value={estado}
-                        onChange={(e) => setEstado(e.target.value)}
-                    >
-                        {ESTADOS.map((e) => <option key={e} value={e}>{e}</option>)}
-                    </select>
-                    <input
-                        className="form-control form-control-sm w-auto"
-                        placeholder="Referencia"
-                        value={referencia}
-                        maxLength={100}
-                        onChange={(e) => setReferencia(e.target.value)}
-                    />
-                    <button
-                        className="btn btn-sm btn-outline-success"
-                        disabled={enviando}
-                        onClick={actualizar}
-                    >
-                        Guardar
-                    </button>
-                </div>
-                {error && <div className="text-danger small">{error}</div>}
-            </td>
-        </tr>
-    )
-}
 
 function PantallaDerivaciones({ onVerDemanda }) {
     const cargar = useCallback(() => api.get('/api/derivaciones'), [])
-    const { datos, error, cargando, recargar } = useDatos(cargar)
+    const { datos, error, cargando } = useDatos(cargar)
     const derivaciones = [...(datos ?? [])].sort((a, b) => b.id - a.id)
 
     return (
         <div>
             <div className="mb-4">
-                <h2 className="h3 mb-1">Derivaciones</h2>
+                <h2 className="h3 mb-1">Derivaciones a sistemas externos</h2>
                 <p className="text-secondary mb-0">
-                    Envíos de demandas a otros sistemas (147, SAP, Arbopedia). Se crean desde el detalle de la demanda.
+                    Demandas certificadas enviadas a otros sistemas (147, SAP, Arbopedia).
+                    Se registran desde el detalle de cada demanda.
                 </p>
             </div>
 
@@ -83,7 +29,7 @@ function PantallaDerivaciones({ onVerDemanda }) {
                         <Cargando />
                     ) : (
                         <div className="table-responsive">
-                            <table className="table align-middle">
+                            <table className="table table-hover align-middle">
                                 <thead>
                                 <tr>
                                     <th>ID</th>
@@ -91,7 +37,7 @@ function PantallaDerivaciones({ onVerDemanda }) {
                                     <th>Sistema</th>
                                     <th>Fecha</th>
                                     <th>Estado</th>
-                                    <th>Actualizar</th>
+                                    <th>Derivó</th>
                                 </tr>
                                 </thead>
                                 <tbody>
@@ -103,12 +49,21 @@ function PantallaDerivaciones({ onVerDemanda }) {
                                     </tr>
                                 )}
                                 {derivaciones.map((d) => (
-                                    <FilaDerivacion
-                                        key={d.id}
-                                        derivacion={d}
-                                        onVerDemanda={onVerDemanda}
-                                        onCambio={recargar}
-                                    />
+                                    <tr key={d.id}>
+                                        <td>{d.id}</td>
+                                        <td>
+                                            <button
+                                                className="btn btn-link p-0"
+                                                onClick={() => onVerDemanda(d.demanda.id)}
+                                            >
+                                                #{d.demanda.id}
+                                            </button>
+                                        </td>
+                                        <td>{textoEstado(d.sistemaDestino)}</td>
+                                        <td>{formatearFecha(d.fecha)}</td>
+                                        <td><InsigniaEstado valor="DERIVADO" /></td>
+                                        <td>{nombreCompleto(d.usuario)}</td>
+                                    </tr>
                                 ))}
                                 </tbody>
                             </table>

@@ -12,7 +12,9 @@ const COLORES = {
     ACTIVO: 'success',
     EXTRAIDO: 'dark',
     APROBADA: 'success',
-    OBSERVADA: 'warning',
+    NO_APROBADA: 'danger',
+    OBSERVADA: 'danger',
+    DERIVADO: 'success',
     ALTA: 'danger',
     MEDIA: 'warning',
     BAJA: 'secondary'

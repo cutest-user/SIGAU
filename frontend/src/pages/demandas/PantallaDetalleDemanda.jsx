@@ -1,6 +1,12 @@
 import { useCallback, useState } from 'react'
 import { api } from '../../api/cliente'
-import { formatearFecha, nombreCompleto, textoUbicacion } from '../../api/formatos'
+import {
+    formatearFecha,
+    nombreCompleto,
+    textoEstado,
+    textoOrigen,
+    textoUbicacion
+} from '../../api/formatos'
 import useAuth from '../../auth/useAuth'
 import Alerta from '../../components/Alerta'
 import Cargando from '../../components/Cargando'
@@ -8,12 +14,13 @@ import InsigniaEstado from '../../components/InsigniaEstado'
 import LineaHistorial from '../../components/LineaHistorial'
 import useAccion from '../../hooks/useAccion'
 import useDatos from '../../hooks/useDatos'
+import FormularioDemanda from './FormularioDemanda'
 import PanelEjemplares from './PanelEjemplares'
 import PanelIntervenciones from './PanelIntervenciones'
 import { PanelCertificacion, PanelDerivaciones, PanelVerificaciones } from './PanelCierre'
 
 function PantallaDetalleDemanda({ id, onVolver }) {
-    const { esInspector } = useAuth()
+    const { usuario, esInspector, esAdministrativo } = useAuth()
 
     const cargar = useCallback(async () => {
         const [seguimiento, derivaciones] = await Promise.all([
@@ -30,6 +37,7 @@ function PantallaDetalleDemanda({ id, onVolver }) {
     const { datos, error, cargando, recargar } = useDatos(cargar)
 
     const [cancelando, setCancelando] = useState(false)
+    const [corrigiendo, setCorrigiendo] = useState(false)
     const [motivoCancelacion, setMotivoCancelacion] = useState('')
 
     const accion = useAccion(() => {
@@ -53,6 +61,22 @@ function PantallaDetalleDemanda({ id, onVolver }) {
 
     const { demanda } = datos
     const abierta = demanda.estado === 'INGRESADA' || demanda.estado === 'EN_GESTION'
+    const esAutor = demanda.usuario?.id === usuario?.id
+    const puedeCorregir = abierta && esAutor
+    const puedeCancelar = abierta && (esAutor || esInspector)
+
+    if (corrigiendo) {
+        return (
+            <FormularioDemanda
+                demanda={demanda}
+                onCancelar={() => setCorrigiendo(false)}
+                onGuardada={() => {
+                    setCorrigiendo(false)
+                    recargar()
+                }}
+            />
+        )
+    }
 
     const cancelar = (evento) => {
         evento.preventDefault()
@@ -74,8 +98,17 @@ function PantallaDetalleDemanda({ id, onVolver }) {
                     </p>
                 </div>
 
-                <div className="d-flex gap-2">
-                    {abierta && !cancelando && (
+                <div className="d-flex gap-2 flex-wrap">
+                    {puedeCorregir && !cancelando && (
+                        <button
+                            type="button"
+                            className="btn btn-outline-primary"
+                            onClick={() => setCorrigiendo(true)}
+                        >
+                            Corregir datos
+                        </button>
+                    )}
+                    {puedeCancelar && !cancelando && (
                         <button
                             type="button"
                             className="btn btn-outline-danger"
@@ -129,9 +162,9 @@ function PantallaDetalleDemanda({ id, onVolver }) {
 
                     <dl className="row mb-0">
                         <dt className="col-sm-3">Origen</dt>
-                        <dd className="col-sm-9">{demanda.origen?.nombre}</dd>
+                        <dd className="col-sm-9">{textoOrigen(demanda.origen)}</dd>
                         <dt className="col-sm-3">Motivo</dt>
-                        <dd className="col-sm-9">{demanda.motivo}</dd>
+                        <dd className="col-sm-9">{textoEstado(demanda.motivo)}</dd>
                         <dt className="col-sm-3">Descripción</dt>
                         <dd className="col-sm-9">{demanda.descripcion || '—'}</dd>
                         <dt className="col-sm-3">Ubicación</dt>
@@ -158,6 +191,7 @@ function PantallaDetalleDemanda({ id, onVolver }) {
                     demanda={demanda}
                     asociaciones={datos.ejemplares}
                     abierta={abierta}
+                    esInspector={esInspector}
                     onCambio={recargar}
                 />
             </div>
@@ -187,7 +221,9 @@ function PantallaDetalleDemanda({ id, onVolver }) {
                 <PanelCertificacion
                     demanda={demanda}
                     certificacion={datos.certificacion}
-                    esInspector={esInspector}
+                    intervenciones={datos.intervenciones}
+                    verificaciones={datos.verificaciones}
+                    esAdministrativo={esAdministrativo}
                     onCambio={recargar}
                 />
             </div>
@@ -195,7 +231,9 @@ function PantallaDetalleDemanda({ id, onVolver }) {
             <div className="mb-4 p-2 rounded-3" style={{ backgroundColor: '#cbd5e1' }}>
                 <PanelDerivaciones
                     demanda={demanda}
+                    certificacion={datos.certificacion}
                     derivaciones={datos.derivaciones}
+                    esAdministrativo={esAdministrativo}
                     onCambio={recargar}
                 />
             </div>

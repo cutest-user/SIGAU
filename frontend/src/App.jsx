@@ -13,11 +13,10 @@ import Inicio from './pages/inicio/Inicio'
 import PantallaInspecciones from './pages/inspecciones/PantallaInspecciones'
 import PantallaIntervenciones from './pages/intervenciones/PantallaIntervenciones'
 import PantallaReportes from './pages/reportes/PantallaReportes'
-import PantallaSeguimiento from './pages/seguimiento/PantallaSeguimiento'
 import PantallaUsuarios from './pages/usuarios/PantallaUsuarios'
 
 function App() {
-  const { usuario, esAdministrativo } = useAuth()
+  const { usuario, esAdministrador } = useAuth()
   const [pagina, setPagina] = useState('Inicio')
   const [demandaId, setDemandaId] = useState(null)
   const [nuevaDemanda, setNuevaDemanda] = useState(false)
@@ -74,11 +73,10 @@ function App() {
     Ejemplares: <PantallaEjemplares />,
     Inspecciones: <PantallaInspecciones />,
     Intervenciones: <PantallaIntervenciones onVerDemanda={abrirDemanda} />,
-    Seguimiento: <PantallaSeguimiento onVerDemanda={abrirDemanda} />,
     Derivaciones: <PantallaDerivaciones onVerDemanda={abrirDemanda} />,
     Certificaciones: <PantallaCertificaciones onVerDemanda={abrirDemanda} />,
     Reportes: <PantallaReportes />,
-    Usuarios: esAdministrativo ? <PantallaUsuarios /> : <Inicio onIr={cambiarPagina} />
+    Usuarios: esAdministrador ? <PantallaUsuarios /> : <Inicio onIr={cambiarPagina} />
   }
 
   return (
