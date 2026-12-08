@@ -367,8 +367,31 @@ function PantallaInspecciones() {
     const [seleccionada, setSeleccionada] = useState(null)
 
     const [editando, setEditando] = useState(null)
+    const [inspectorFiltro, setInspectorFiltro] = useState('')
+    const [diagnosticoFiltro, setDiagnosticoFiltro] = useState('')
 
-    const inspecciones = [...(datos?.inspecciones ?? [])].sort((a, b) => b.id - a.id)
+    const inspecciones = [...(datos?.inspecciones ?? [])]
+        .sort((a, b) => b.id - a.id)
+
+    const inspectores = [...new Map(
+        inspecciones
+            .filter((i) => i.inspector)
+            .map((i) => [i.inspector.id, i.inspector])
+    ).values()].sort((a, b) =>
+        nombreCompleto(a).localeCompare(nombreCompleto(b), 'es')
+    )
+
+    const inspeccionesFiltradas = inspecciones.filter((i) => {
+        const coincideInspector =
+            !inspectorFiltro || String(i.inspector?.id) === inspectorFiltro
+
+        const coincideDiagnostico =
+            (i.diagnostico || '')
+                .toLowerCase()
+                .includes(diagnosticoFiltro.trim().toLowerCase())
+
+        return coincideInspector && coincideDiagnostico
+    })
 
     return (
         <div>
@@ -416,6 +439,36 @@ function PantallaInspecciones() {
 
             <div className="card">
                 <div className="card-body">
+                    {!cargando && (
+                        <div className="row g-3 mb-3">
+                            <div className="col-md-5">
+                                <label className="form-label">Filtrar por inspector</label>
+                                <select
+                                    className="form-select"
+                                    value={inspectorFiltro}
+                                    onChange={(e) => setInspectorFiltro(e.target.value)}
+                                >
+                                    <option value="">Todos los inspectores</option>
+                                    {inspectores.map((inspector) => (
+                                        <option key={inspector.id} value={inspector.id}>
+                                            {nombreCompleto(inspector)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+
+                            <div className="col-md-7">
+                                <label className="form-label">Buscar por diagnóstico</label>
+                                <input
+                                    type="text"
+                                    className="form-control"
+                                    placeholder="Escribir diagnóstico..."
+                                    value={diagnosticoFiltro}
+                                    onChange={(e) => setDiagnosticoFiltro(e.target.value)}
+                                />
+                            </div>
+                        </div>
+                    )}
                     {cargando ? (
                         <Cargando />
                     ) : (
@@ -432,14 +485,15 @@ function PantallaInspecciones() {
                                 </tr>
                                 </thead>
                                 <tbody>
-                                {inspecciones.length === 0 && (
+                                {inspeccionesFiltradas.length === 0 && (
                                     <tr>
                                         <td colSpan="6" className="text-center text-secondary py-4">
-                                            No hay inspecciones registradas.
+                                            No se encontraron inspecciones con los filtros seleccionados.
                                         </td>
                                     </tr>
                                 )}
-                                {inspecciones.map((i) => (
+
+                                {inspeccionesFiltradas.map((i) => (
                                     <tr key={i.id}>
                                         <td>{i.id}</td>
                                         <td>{formatearFecha(i.fecha)}</td>
