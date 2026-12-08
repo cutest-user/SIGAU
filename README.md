@@ -122,7 +122,7 @@ mysql -u root -p < database/seed.sql
 |---|---|
 | `DB_PASSWORD` | Contraseña del usuario de MySQL. Obligatoria. |
 | `SIGAU_JWT_SECRET` | Clave secreta para firmar y validar los tokens JWT. Debe tener al menos 32 bytes. Obligatoria. |
-| `SIGAU_ADMIN_PASSWORD` | Contraseña inicial del usuario administrativo. Solo se usa si ese usuario todavía no existe. |
+| `SIGAU_ADMIN_PASSWORD` | Contraseña inicial del usuario administrador. Solo se usa si ese usuario todavía no existe. |
 | `SIGAU_DB_URL` | URL de conexión. Por defecto `jdbc:mysql://localhost:3306/sigau`. |
 | `SIGAU_DB_USER` | Usuario de MySQL. Por defecto `root`. |
 | `SIGAU_CORS_ORIGENES` | Orígenes del frontend permitidos, separados por coma. Por defecto `http://localhost:5173`. |
@@ -137,7 +137,7 @@ $env:SIGAU_JWT_SECRET = "ReemplazarPorUnaClavePropiaDeAlMenos32Caracteres"
 $env:SIGAU_ADMIN_PASSWORD = "DefinirUnaContraseñaSegura"
 ```
 
-El usuario administrativo inicial es `admin@sigau.com`. La contraseña solo se utiliza durante su creación. Las variables hay que volver a definirlas en cada sesión nueva de PowerShell.
+El usuario administrador inicial es `admin@sigau.com`. La contraseña solo se utiliza durante su creación. Las variables hay que volver a definirlas en cada sesión nueva de PowerShell.
 
 ### Backend
 
@@ -259,4 +259,4 @@ El backend se construye con Gradle y se ejecuta como un JAR de Spring Boot en Re
 
 La base de datos en Aiven fue inicializada con los scripts schema.sql y seed.sql de la carpeta database.
 
-El frontend en Vercel consume la API del backend y permite el inicio de sesión con el usuario administrativo inicial.
+El frontend en Vercel consume la API del backend y permite el inicio de sesión con el usuario administrador inicial.
