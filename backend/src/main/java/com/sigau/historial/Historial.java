@@ -1,6 +1,7 @@
 package com.sigau.historial;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Formula;
 
 import java.time.LocalDate;
 
@@ -35,6 +36,10 @@ public class Historial {
 
     @Column(columnDefinition = "TEXT")
     private String observacion;
+
+    // Nombre de quien hizo el cambio, para mostrarlo en el historial.
+    @Formula("(select concat(u.nombre, ' ', u.apellido) from usuario u where u.id = usuario_id)")
+    private String usuarioNombre;
 
     public Historial() {
     }
@@ -105,5 +110,9 @@ public class Historial {
 
     public void setObservacion(String observacion) {
         this.observacion = observacion;
+    }
+
+    public String getUsuarioNombre() {
+        return usuarioNombre;
     }
 }

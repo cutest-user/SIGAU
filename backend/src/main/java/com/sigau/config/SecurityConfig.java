@@ -38,21 +38,31 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/login")
                         .permitAll()
                         .requestMatchers("/api/usuarios", "/api/usuarios/**")
-                        .hasRole(Roles.NOMBRE_ADMINISTRATIVO)
+                        .hasRole(Roles.NOMBRE_ADMINISTRADOR)
                         .requestMatchers(HttpMethod.POST,
+                                "/api/ejemplares",
+                                "/api/demandas-ejemplares",
                                 "/api/inspecciones",
                                 "/api/evidencias-inspeccion",
                                 "/api/intervenciones",
-                                "/api/verificaciones",
-                                "/api/certificaciones")
+                                "/api/verificaciones")
                         .hasRole(Roles.NOMBRE_INSPECTOR)
-                        .requestMatchers(HttpMethod.PUT, "/api/ejemplares/**")
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/ejemplares/**",
+                                "/api/inspecciones/**")
                         .hasRole(Roles.NOMBRE_INSPECTOR)
                         .requestMatchers(HttpMethod.PATCH,
                                 "/api/intervenciones/**")
                         .hasRole(Roles.NOMBRE_INSPECTOR)
-                        .requestMatchers(HttpMethod.PUT, "/api/inspecciones/**")
-                        .hasRole(Roles.NOMBRE_INSPECTOR)
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/certificaciones",
+                                "/api/derivaciones")
+                        .hasAnyRole(Roles.NOMBRE_ADMINISTRATIVO,
+                                Roles.NOMBRE_ADMINISTRADOR)
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/certificaciones/**")
+                        .hasAnyRole(Roles.NOMBRE_ADMINISTRATIVO,
+                                Roles.NOMBRE_ADMINISTRADOR)
                         .anyRequest().authenticated()
 
                 )
@@ -92,6 +102,7 @@ public class SecurityConfig {
             String autoridad = switch (rolId.intValue()) {
                 case Roles.INSPECTOR -> "ROLE_" + Roles.NOMBRE_INSPECTOR;
                 case Roles.ADMINISTRATIVO -> "ROLE_" + Roles.NOMBRE_ADMINISTRATIVO;
+                case Roles.ADMINISTRADOR -> "ROLE_" + Roles.NOMBRE_ADMINISTRADOR;
                 default -> null;
             };
 

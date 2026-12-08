@@ -17,4 +17,18 @@ class TextosTest {
     void quitaEspaciosSobrantes() {
         assertEquals("Av. Rivadavia 1200", Textos.limpiar("  Av.   Rivadavia  1200 "));
     }
+
+    @Test
+    void escribeLasCallesSiempreIgual() {
+        assertEquals("Av. Rivadavia", Textos.nombreDeCalle("av. rivadavia"));
+        assertEquals("Av. Rivadavia", Textos.nombreDeCalle("AVENIDA  RIVADAVIA"));
+        assertEquals("Av. Rivadavia", Textos.nombreDeCalle("Av.Rivadavia"));
+        assertEquals("Gral. José de San Martín", Textos.nombreDeCalle("gral josé DE san martín"));
+        assertEquals("Pío XII", Textos.nombreDeCalle("pío xii"));
+    }
+
+    @Test
+    void comparaSinTildesNiMayusculas() {
+        assertEquals(Textos.clave("Núñez"), Textos.clave("nunez"));
+    }
 }

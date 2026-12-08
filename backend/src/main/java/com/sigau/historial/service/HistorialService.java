@@ -54,7 +54,7 @@ public class HistorialService {
 
         if (!List.of(DEMANDA, EJEMPLAR, INTERVENCION).contains(tipo)) {
             throw new ReglaNegocioException(
-                    "La entidad debe ser DEMANDA, EJEMPLAR o INTERVENCION");
+                    "Solo se puede consultar el historial de demandas, ejemplares o intervenciones");
         }
 
         return historialRepository

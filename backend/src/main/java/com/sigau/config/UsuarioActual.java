@@ -10,11 +10,19 @@ import org.springframework.stereotype.Component;
 public class UsuarioActual {
 
     public Integer id() {
+        return claimNumerico("userId");
+    }
+
+    public Integer rolId() {
+        return claimNumerico("rolId");
+    }
+
+    private Integer claimNumerico(String nombre) {
         Authentication autenticacion =
                 SecurityContextHolder.getContext().getAuthentication();
 
         if (autenticacion instanceof JwtAuthenticationToken token) {
-            Object valor = token.getToken().getClaim("userId");
+            Object valor = token.getToken().getClaim(nombre);
 
             if (valor instanceof Number numero) {
                 return numero.intValue();

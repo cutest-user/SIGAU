@@ -131,7 +131,7 @@ class CertificacionServiceTest {
         Certificacion resultado = certificacionService.guardar(pedido(" OT-103 "));
 
         assertEquals("OT-103", resultado.getId());
-        assertEquals(Estados.CERTIFICACION_PLANIFICADA, resultado.getEstado());
+        assertEquals(Estados.CERTIFICACION_APROBADA, resultado.getEstado());
         assertNotNull(resultado.getFecha());
         assertEquals(Estados.DEMANDA_CERTIFICADA, demanda.getEstado());
         assertNotNull(demanda.getFechaCierre());

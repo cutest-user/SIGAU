@@ -85,7 +85,7 @@ public class GlobalExceptionHandler {
             MethodArgumentTypeMismatchException ex) {
 
         return respuesta(HttpStatus.BAD_REQUEST, "Datos inválidos",
-                "El valor del parámetro '" + ex.getName() + "' no es válido.");
+                "Uno de los valores enviados no es válido.");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
@@ -95,8 +95,8 @@ public class GlobalExceptionHandler {
         List<String> errores = ex.getBindingResult()
                 .getFieldErrors()
                 .stream()
-                .map(error -> error.getField() + ": "
-                        + error.getDefaultMessage())
+                .map(error -> error.getDefaultMessage())
+                .distinct()
                 .toList();
 
         return ResponseEntity

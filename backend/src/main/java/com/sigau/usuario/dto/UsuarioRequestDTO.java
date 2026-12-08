@@ -28,7 +28,7 @@ public class UsuarioRequestDTO {
 
     @NotNull(message = "El rol es obligatorio.")
     @Min(value = 1, message = "El rol indicado no existe.")
-    @Max(value = 2, message = "El rol indicado no existe.")
+    @Max(value = 3, message = "El rol indicado no existe.")
     private Integer rolId;
 
     private Boolean activo;

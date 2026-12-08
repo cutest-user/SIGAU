@@ -9,9 +9,11 @@ public class UbicacionRequest {
     @Size(max = 150, message = "La calle admite hasta 150 caracteres")
     private String calle;
 
+    @NotBlank(message = "La altura es obligatoria. Si la calle no tiene número, elegí S/N")
     @Size(max = 20, message = "La altura admite hasta 20 caracteres")
     private String numero;
 
+    @NotBlank(message = "El barrio es obligatorio")
     @Size(max = 100, message = "El barrio admite hasta 100 caracteres")
     private String barrio;
 

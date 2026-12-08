@@ -64,6 +64,10 @@ public class CertificacionService {
     @Transactional
     public Certificacion guardar(Certificacion certificacion) {
 
+        if (certificacion.getDemanda() == null || certificacion.getDemanda().getId() == null) {
+            throw new ReglaNegocioException("La demanda es obligatoria.");
+        }
+
         Demanda demanda = demandaRepository
                 .findById(certificacion.getDemanda().getId())
                 .orElseThrow(() ->
@@ -74,9 +78,9 @@ public class CertificacionService {
                 .orElseThrow(() ->
                         new RecursoNoEncontradoException("Usuario no encontrado"));
 
-        certificacion.setId(certificacion.getId().trim());
+        String numero = numeroDeOrden(certificacion.getId());
 
-        if (certificacionRepository.existsById(certificacion.getId())) {
+        if (certificacionRepository.existsById(numero)) {
             throw new RecursoDuplicadoException(
                     "Ya existe una certificación con ese número de orden");
         }
@@ -86,16 +90,14 @@ public class CertificacionService {
                     "La demanda ya tiene una certificación registrada");
         }
 
-        if (certificacion.getFecha() == null) {
-            certificacion.setFecha(LocalDate.now());
-        }
-
-        if (Textos.limpiar(certificacion.getEstado()) == null) {
-            certificacion.setEstado(Estados.CERTIFICACION_PLANIFICADA);
-        }
-
         verificarCertificable(demanda);
 
+        // La certificación solo se registra cuando todo está verificado y
+        // aprobado, por eso queda aprobada desde el inicio.
+        certificacion.setId(numero);
+        certificacion.setFecha(LocalDate.now());
+        certificacion.setEstado(Estados.CERTIFICACION_APROBADA);
+        certificacion.setObservaciones(null);
         certificacion.setDemanda(demanda);
         certificacion.setUsuario(usuario);
 
@@ -114,6 +116,66 @@ public class CertificacionService {
                 "Certificada con la orden " + guardada.getId());
 
         return guardada;
+    }
+
+    // Corrige el número de orden enviado desde SAP. Como el número es la
+    // clave de la certificación, se reemplaza el registro conservando el resto
+    // de los datos.
+    @Transactional
+    public Certificacion corregirNumero(String numeroActual, String numeroIngresado) {
+
+        Certificacion actual = buscarPorId(numeroActual);
+        String nuevo = numeroDeOrden(numeroIngresado);
+
+        if (nuevo.equals(actual.getId())) {
+            return actual;
+        }
+
+        if (certificacionRepository.existsById(nuevo)) {
+            throw new RecursoDuplicadoException(
+                    "Ya existe una certificación con ese número de orden");
+        }
+
+        Certificacion corregida = new Certificacion();
+        corregida.setId(nuevo);
+        corregida.setDemanda(actual.getDemanda());
+        corregida.setUsuario(actual.getUsuario());
+        corregida.setFecha(actual.getFecha());
+        corregida.setEstado(actual.getEstado());
+        corregida.setObservaciones(actual.getObservaciones());
+
+        certificacionRepository.delete(actual);
+        certificacionRepository.flush();
+
+        Certificacion guardada = certificacionRepository.save(corregida);
+
+        historialService.registrar(
+                HistorialService.DEMANDA,
+                guardada.getDemanda().getId(),
+                null,
+                null,
+                null,
+                "Número de orden SAP corregido: " + numeroActual + " → " + nuevo);
+
+        return guardada;
+    }
+
+    private static String numeroDeOrden(String valor) {
+        String numero = Textos.limpiar(valor);
+
+        if (numero == null) {
+            throw new ReglaNegocioException(
+                    "El número de orden de SAP es obligatorio");
+        }
+
+        numero = numero.replace(" ", "").toUpperCase();
+
+        if (!numero.matches("[A-Z0-9][A-Z0-9-]{0,99}")) {
+            throw new ReglaNegocioException(
+                    "El número de orden de SAP solo admite letras, números y guiones");
+        }
+
+        return numero;
     }
 
     private void verificarCertificable(Demanda demanda) {

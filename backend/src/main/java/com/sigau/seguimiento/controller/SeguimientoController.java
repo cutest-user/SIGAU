@@ -1,8 +1,5 @@
 package com.sigau.seguimiento.controller;
 
-import com.sigau.demanda.Demanda;
-import com.sigau.ejemplar.Ejemplar;
-import com.sigau.intervencion.Intervencion;
 import com.sigau.relacion.demandaejemplar.DemandaEjemplar;
 import com.sigau.seguimiento.dto.SeguimientoDemandaDTO;
 import com.sigau.seguimiento.dto.SeguimientoHistorialDTO;
@@ -38,18 +35,4 @@ public class SeguimientoController {
 
         return seguimientoService.obtenerDemanda(demandaId);
     }
-
-    @GetMapping("/intervenciones/pendientes")
-    public List<Intervencion> obtenerIntervencionesPendientes() {
-        return seguimientoService.obtenerIntervencionesPendientes();
-    }
-    @GetMapping("/demandas/estados")
-    public List<Demanda> obtenerDemandasConEstado() {
-        return seguimientoService.obtenerDemandasConEstado();
-    }
-    @GetMapping("/ejemplares/estados")
-    public List<Ejemplar> obtenerEjemplaresConEstado() {
-        return seguimientoService.obtenerEjemplaresConEstado();
-    }
 }
-

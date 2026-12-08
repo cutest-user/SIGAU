@@ -1,4 +1,3 @@
-
 package com.sigau.usuario.repository;
 
 import com.sigau.usuario.Usuario;
@@ -11,4 +10,8 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Integer> {
     Optional<Usuario> findByEmail(String email);
 
     boolean existsByEmailAndIdNot(String email, Integer id);
+
+    boolean existsByRolIdAndActivoTrue(Integer rolId);
+
+    long countByRolIdAndActivoTrue(Integer rolId);
 }

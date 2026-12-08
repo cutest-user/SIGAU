@@ -1,17 +1,21 @@
-
 package com.sigau.ejemplar.service;
 
 import com.sigau.common.Estados;
 import com.sigau.common.Textos;
 import com.sigau.common.Ubicacion;
 import com.sigau.common.exception.RecursoNoEncontradoException;
+import com.sigau.common.exception.ReglaNegocioException;
 import com.sigau.common.repository.UbicacionRepository;
+import com.sigau.common.service.UbicacionService;
 import com.sigau.ejemplar.Ejemplar;
 import com.sigau.ejemplar.repository.EjemplarRepository;
+import com.sigau.historial.service.HistorialService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -21,12 +25,18 @@ public class EjemplarService {
 
     private final EjemplarRepository ejemplarRepository;
     private final UbicacionRepository ubicacionRepository;
+    private final UbicacionService ubicacionService;
+    private final HistorialService historialService;
 
     public EjemplarService(
             EjemplarRepository ejemplarRepository,
-            UbicacionRepository ubicacionRepository) {
+            UbicacionRepository ubicacionRepository,
+            UbicacionService ubicacionService,
+            HistorialService historialService) {
         this.ejemplarRepository = ejemplarRepository;
         this.ubicacionRepository = ubicacionRepository;
+        this.ubicacionService = ubicacionService;
+        this.historialService = historialService;
     }
 
     public List<Ejemplar> listarTodos() {
@@ -41,76 +51,224 @@ public class EjemplarService {
         return ejemplarRepository.findById(id);
     }
 
+    @Transactional
     public Ejemplar guardar(Ejemplar ejemplar) {
 
-        Integer ubicacionId = ejemplar.getUbicacion().getId();
+        if (ejemplar.getUbicacion() == null || ejemplar.getUbicacion().getId() == null) {
+            throw new ReglaNegocioException("La ubicación del ejemplar es obligatoria.");
+        }
 
-        Ubicacion ubicacion = ubicacionRepository.findById(ubicacionId)
+        Ubicacion ubicacion = ubicacionRepository.findById(ejemplar.getUbicacion().getId())
                 .orElseThrow(() ->
                         new RecursoNoEncontradoException("Ubicación no encontrada"));
 
+        if (Textos.limpiar(ubicacion.getNumero()) == null
+                || Textos.limpiar(ubicacion.getBarrio()) == null
+                || Textos.limpiar(ubicacion.getComuna()) == null) {
+            throw new ReglaNegocioException(
+                    "La ubicación debe tener calle, altura, comuna y barrio.");
+        }
+
+        String especie = especieNormalizada(ejemplar.getEspecie());
+
+        if (especie == null) {
+            throw new ReglaNegocioException("La especie es obligatoria.");
+        }
+
+        ejemplar.setId(null);
         ejemplar.setUbicacion(ubicacion);
-        ejemplar.setEspecie(Textos.limpiar(ejemplar.getEspecie()));
+        ejemplar.setEspecie(especie);
+        ejemplar.setObservaciones(Textos.limpiar(ejemplar.getObservaciones()));
         ejemplar.setEstado(Estados.EJEMPLAR_ACTIVO);
         ejemplar.setFechaAlta(LocalDateTime.now());
 
-        return ejemplarRepository.save(ejemplar);
+        Ejemplar guardado = ejemplarRepository.save(ejemplar);
+
+        historialService.registrar(
+                HistorialService.EJEMPLAR,
+                guardado.getId(),
+                null,
+                Estados.EJEMPLAR_ACTIVO,
+                null,
+                "Ejemplar registrado. Especie: " + especie);
+
+        return guardado;
     }
 
     @Transactional
     public Ejemplar actualizar(Integer id, Ejemplar datosActualizados) {
 
-        // Buscar el ejemplar existente
         Ejemplar ejemplar = ejemplarRepository.findById(id)
                 .orElseThrow(() ->
                         new RecursoNoEncontradoException("Ejemplar no encontrado"));
 
-        // Recuperar las ubicaciones
-        Ubicacion ubicacionActual = ejemplar.getUbicacion();
         Ubicacion datosUbicacion = datosActualizados.getUbicacion();
 
         if (datosUbicacion == null) {
-            throw new RecursoNoEncontradoException("La ubicación es obligatoria");
+            throw new ReglaNegocioException("La ubicación es obligatoria.");
         }
 
-        // Comprobar si cambió algún dato de la dirección
-        boolean cambioUbicacion =
-                !Objects.equals(normalizar(ubicacionActual.getCalle()), normalizar(datosUbicacion.getCalle()))
-                        || !Objects.equals(normalizar(ubicacionActual.getNumero()), normalizar(datosUbicacion.getNumero()))
-                        || !Objects.equals(normalizar(ubicacionActual.getBarrio()), normalizar(datosUbicacion.getBarrio()))
-                        || !Objects.equals(normalizar(ubicacionActual.getComuna()), normalizar(datosUbicacion.getComuna()))
-                        || !Objects.equals(normalizar(ubicacionActual.getReferencia()), normalizar(datosUbicacion.getReferencia()));
+        String especie = especieNormalizada(datosActualizados.getEspecie());
 
-        // Si cambió la dirección, crear una ubicación independiente
-        if (cambioUbicacion) {
-            Ubicacion nuevaUbicacion = new Ubicacion();
-
-            nuevaUbicacion.setCalle(normalizar(datosUbicacion.getCalle()));
-            nuevaUbicacion.setNumero(normalizar(datosUbicacion.getNumero()));
-            nuevaUbicacion.setBarrio(normalizar(datosUbicacion.getBarrio()));
-            nuevaUbicacion.setComuna(normalizar(datosUbicacion.getComuna()));
-            nuevaUbicacion.setReferencia(normalizar(datosUbicacion.getReferencia()));
-
-            nuevaUbicacion = ubicacionRepository.save(nuevaUbicacion);
-
-            ejemplar.setUbicacion(nuevaUbicacion);
+        if (especie == null) {
+            throw new ReglaNegocioException("La especie es obligatoria.");
         }
 
-        // Actualizar los datos del ejemplar
-        ejemplar.setEspecie(Textos.limpiar(datosActualizados.getEspecie()));
-        ejemplar.setAltura(datosActualizados.getAltura());
-        ejemplar.setDap(datosActualizados.getDap());
-        ejemplar.setObservaciones(datosActualizados.getObservaciones());
+        // Si la dirección cambió se reutiliza la ubicación equivalente o se
+        // crea una nueva, sin modificar la que comparten otros registros.
+        Ubicacion ubicacion = ubicacionService.guardar(
+                datosUbicacion.getCalle(),
+                datosUbicacion.getNumero(),
+                datosUbicacion.getBarrio(),
+                datosUbicacion.getComuna(),
+                datosUbicacion.getReferencia());
 
-        // Estado y fecha de alta se conservan
-        return ejemplarRepository.save(ejemplar);
+        List<String> cambios = new ArrayList<>();
+
+        if (!Objects.equals(ejemplar.getUbicacion().getId(), ubicacion.getId())) {
+            cambios.add("Ubicación: " + textoUbicacion(ejemplar.getUbicacion())
+                    + " → " + textoUbicacion(ubicacion));
+            ejemplar.setUbicacion(ubicacion);
+        }
+
+        String observaciones = Textos.limpiar(datosActualizados.getObservaciones());
+
+        if (!Objects.equals(ejemplar.getObservaciones(), observaciones)) {
+            cambios.add("Observaciones actualizadas");
+            ejemplar.setObservaciones(observaciones);
+        }
+
+        return aplicarMedidas(
+                ejemplar,
+                especie,
+                datosActualizados.getAltura(),
+                datosActualizados.getDap(),
+                cambios,
+                "Datos del ejemplar actualizados");
     }
 
-    private String normalizar(String valor) {
-        if (valor == null || valor.isBlank()) {
+    // Lo usa la inspección: si el inspector midió o identificó algo distinto
+    // a lo registrado, el ejemplar se actualiza y el cambio queda en su historial.
+    @Transactional
+    public Ejemplar actualizarDesdeInspeccion(
+            Ejemplar ejemplar,
+            String especie,
+            BigDecimal altura,
+            BigDecimal dap,
+            Integer inspeccionId) {
+
+        String especieFinal = especie != null ? especieNormalizada(especie) : ejemplar.getEspecie();
+        BigDecimal alturaFinal = altura != null ? altura : ejemplar.getAltura();
+        BigDecimal dapFinal = dap != null ? dap : ejemplar.getDap();
+
+        return aplicarMedidas(
+                ejemplar,
+                especieFinal,
+                alturaFinal,
+                dapFinal,
+                new ArrayList<>(),
+                "Actualizado por la inspección #" + inspeccionId);
+    }
+
+    private Ejemplar aplicarMedidas(
+            Ejemplar ejemplar,
+            String especie,
+            BigDecimal altura,
+            BigDecimal dap,
+            List<String> cambios,
+            String encabezado) {
+
+        String especieAnterior = ejemplar.getEspecie();
+        boolean cambiaEspecie = !Objects.equals(
+                Textos.clave(especieAnterior), Textos.clave(especie));
+
+        if (cambiaEspecie) {
+            cambios.add(0, "Especie: " + (especieAnterior == null ? "sin identificar" : especieAnterior)
+                    + " → " + especie);
+        }
+
+        if (distinto(ejemplar.getAltura(), altura)) {
+            cambios.add("Altura: " + texto(ejemplar.getAltura(), "m")
+                    + " → " + texto(altura, "m"));
+        }
+
+        if (distinto(ejemplar.getDap(), dap)) {
+            cambios.add("DAP: " + texto(ejemplar.getDap(), "cm")
+                    + " → " + texto(dap, "cm"));
+        }
+
+        if (cambios.isEmpty()) {
+            return ejemplar;
+        }
+
+        ejemplar.setEspecie(especie);
+        ejemplar.setAltura(altura);
+        ejemplar.setDap(dap);
+
+        String estadoAnterior = null;
+        String estadoNuevo = null;
+        String titulo = encabezado;
+
+        // Un ejemplar extraído al que se le carga otra especie es una reposición:
+        // se plantó un árbol nuevo en el mismo lugar y el registro sigue el
+        // mismo historial.
+        if (Estados.EJEMPLAR_EXTRAIDO.equals(ejemplar.getEstado()) && cambiaEspecie) {
+            estadoAnterior = Estados.EJEMPLAR_EXTRAIDO;
+            estadoNuevo = Estados.EJEMPLAR_ACTIVO;
+            titulo = "Reposición en el mismo lugar";
+            ejemplar.setEstado(Estados.EJEMPLAR_ACTIVO);
+        }
+
+        Ejemplar guardado = ejemplarRepository.save(ejemplar);
+
+        historialService.registrar(
+                HistorialService.EJEMPLAR,
+                guardado.getId(),
+                estadoAnterior,
+                estadoNuevo,
+                null,
+                titulo + ". " + String.join(" · ", cambios));
+
+        return guardado;
+    }
+
+    // Reutiliza la forma en que la especie ya está escrita en otros ejemplares
+    // para que "fresno", "FRESNO" y "Fresno" sean la misma.
+    public String especieNormalizada(String especie) {
+        String limpia = Textos.limpiar(especie);
+
+        if (limpia == null) {
             return null;
         }
 
-        return valor.trim();
+        String clave = Textos.clave(limpia);
+
+        return ejemplarRepository.listarEspecies()
+                .stream()
+                .filter(existente -> Textos.clave(existente).equals(clave))
+                .findFirst()
+                .map(Textos::oracion)
+                .orElse(Textos.oracion(limpia));
+    }
+
+    private static boolean distinto(BigDecimal antes, BigDecimal despues) {
+        if (antes == null || despues == null) {
+            return antes != despues;
+        }
+
+        return antes.compareTo(despues) != 0;
+    }
+
+    private static String texto(BigDecimal valor, String unidad) {
+        return valor == null ? "sin dato" : valor.stripTrailingZeros().toPlainString() + " " + unidad;
+    }
+
+    private static String textoUbicacion(Ubicacion ubicacion) {
+        if (ubicacion == null) {
+            return "sin ubicación";
+        }
+
+        return ubicacion.getCalle() + " " + Objects.toString(ubicacion.getNumero(), "")
+                + (ubicacion.getBarrio() != null ? ", " + ubicacion.getBarrio() : "");
     }
 }

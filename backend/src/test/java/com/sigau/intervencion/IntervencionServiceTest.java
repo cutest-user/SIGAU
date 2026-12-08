@@ -75,6 +75,7 @@ class IntervencionServiceTest {
         intervencion.setEjemplar(ejemplar);
         intervencion.setTipoIntervencion(tipo);
         intervencion.setEstado(estado);
+        intervencion.setFechaPlanificada(LocalDate.now());
         return intervencion;
     }
 
@@ -88,7 +89,7 @@ class IntervencionServiceTest {
     void laExtraccionRealizadaPasaElEjemplarAExtraido() {
         Ejemplar ejemplar = ejemplar();
         Intervencion intervencion = intervencion(
-                "EXTRACCION", Estados.INTERVENCION_PLANIFICADA,
+                "EXTRACCION", Estados.INTERVENCION_EN_EJECUCION,
                 ejemplar, Estados.DEMANDA_EN_GESTION);
 
         when(intervencionRepository.findById(1)).thenReturn(Optional.of(intervencion));
@@ -141,6 +142,63 @@ class IntervencionServiceTest {
     }
 
     @Test
+    void noSeMarcaRealizadaSinHaberseIniciado() {
+        Intervencion intervencion = intervencion(
+                "PODA", Estados.INTERVENCION_PLANIFICADA,
+                ejemplar(), Estados.DEMANDA_EN_GESTION);
+
+        when(intervencionRepository.findById(1)).thenReturn(Optional.of(intervencion));
+
+        assertThrows(ReglaNegocioException.class,
+                () -> intervencionService.cambiarEstado(1, pedido("REALIZADA")));
+
+        verify(intervencionRepository, never()).save(any());
+    }
+
+    @Test
+    void noSeIniciaSinFechaPrevista() {
+        Intervencion intervencion = intervencion(
+                "PODA", Estados.INTERVENCION_PENDIENTE,
+                ejemplar(), Estados.DEMANDA_EN_GESTION);
+        intervencion.setFechaPlanificada(null);
+
+        when(intervencionRepository.findById(1)).thenReturn(Optional.of(intervencion));
+
+        assertThrows(ReglaNegocioException.class,
+                () -> intervencionService.cambiarEstado(1, pedido("EN_EJECUCION")));
+
+        verify(intervencionRepository, never()).save(any());
+    }
+
+    @Test
+    void noSeRealizaSinFechaPrevista() {
+        Intervencion intervencion = intervencion(
+                "PODA", Estados.INTERVENCION_EN_EJECUCION,
+                ejemplar(), Estados.DEMANDA_EN_GESTION);
+        intervencion.setFechaPlanificada(null);
+
+        when(intervencionRepository.findById(1)).thenReturn(Optional.of(intervencion));
+
+        assertThrows(ReglaNegocioException.class,
+                () -> intervencionService.cambiarEstado(1, pedido("REALIZADA")));
+    }
+
+    @Test
+    void conFechaPrevistaSePuedeIniciarSinPlanificar() {
+        Intervencion intervencion = intervencion(
+                "PODA", Estados.INTERVENCION_PENDIENTE,
+                ejemplar(), Estados.DEMANDA_EN_GESTION);
+
+        when(intervencionRepository.findById(1)).thenReturn(Optional.of(intervencion));
+        when(intervencionRepository.save(any(Intervencion.class)))
+                .thenAnswer(invocacion -> invocacion.getArgument(0));
+
+        Intervencion resultado = intervencionService.cambiarEstado(1, pedido("EN_EJECUCION"));
+
+        assertEquals(Estados.INTERVENCION_EN_EJECUCION, resultado.getEstado());
+    }
+
+    @Test
     void noEjecutaMientrasLaIntervencionPreviaNoEstaRealizada() {
         Ejemplar ejemplar = ejemplar();
         Intervencion previa = intervencion(
@@ -164,6 +222,7 @@ class IntervencionServiceTest {
         Intervencion intervencion = intervencion(
                 "PODA", Estados.INTERVENCION_PENDIENTE,
                 ejemplar(), Estados.DEMANDA_EN_GESTION);
+        intervencion.setFechaPlanificada(null);
 
         when(intervencionRepository.findById(1)).thenReturn(Optional.of(intervencion));
 

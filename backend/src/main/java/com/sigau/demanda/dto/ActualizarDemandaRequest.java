@@ -9,13 +9,16 @@ public class ActualizarDemandaRequest {
 
     @NotNull(message = "El origen es obligatorio")
     private Integer origenId;
+    @NotNull(message = "La ubicación es obligatoria")
     private Integer ubicacionId;
     @NotBlank(message = "El motivo es obligatorio")
     @Size(max = 255, message = "El motivo admite hasta 255 caracteres")
     private String motivo;
+    @Size(max = 2000, message = "La descripción admite hasta 2000 caracteres")
     private String descripcion;
     @Pattern(regexp = "BAJA|MEDIA|ALTA", message = "La prioridad debe ser BAJA, MEDIA o ALTA")
     private String prioridad;
+    @Size(max = 2000, message = "Las observaciones admiten hasta 2000 caracteres")
     private String observaciones;
 
     public Integer getOrigenId() {

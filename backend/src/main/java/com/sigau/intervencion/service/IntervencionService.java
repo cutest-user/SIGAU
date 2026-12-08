@@ -1,6 +1,7 @@
 package com.sigau.intervencion.service;
 
 import com.sigau.common.Estados;
+import com.sigau.common.Textos;
 import com.sigau.common.exception.RecursoNoEncontradoException;
 import com.sigau.common.exception.ReglaNegocioException;
 import com.sigau.demanda.Demanda;
@@ -28,13 +29,14 @@ public class IntervencionService {
 
     private static final String TIPO_EXTRACCION = "EXTRACCION";
 
+    // Una intervención solo se marca realizada después de iniciarla.
     private static final Map<String, Set<String>> TRANSICIONES = Map.of(
             Estados.INTERVENCION_PENDIENTE,
             Set.of(Estados.INTERVENCION_PLANIFICADA,
+                    Estados.INTERVENCION_EN_EJECUCION,
                     Estados.INTERVENCION_CANCELADA),
             Estados.INTERVENCION_PLANIFICADA,
             Set.of(Estados.INTERVENCION_EN_EJECUCION,
-                    Estados.INTERVENCION_REALIZADA,
                     Estados.INTERVENCION_CANCELADA),
             Estados.INTERVENCION_EN_EJECUCION,
             Set.of(Estados.INTERVENCION_REALIZADA,
@@ -113,6 +115,13 @@ public class IntervencionService {
                     "El ejemplar ya fue extraído");
         }
 
+        if (intervencion.getFechaPlanificada() != null
+                && intervencion.getFechaPlanificada().isBefore(LocalDate.now())) {
+            throw new ReglaNegocioException(
+                    "La fecha prevista no puede ser anterior a hoy");
+        }
+
+        intervencion.setObservaciones(Textos.limpiar(intervencion.getObservaciones()));
         intervencion.setDemanda(demanda);
         intervencion.setEjemplar(ejemplar);
         intervencion.setTipoIntervencion(tipo);
@@ -186,9 +195,14 @@ public class IntervencionService {
         }
 
         if (!TRANSICIONES.getOrDefault(actual, Set.of()).contains(nuevo)) {
+            if (Estados.INTERVENCION_REALIZADA.equals(nuevo)) {
+                throw new ReglaNegocioException(
+                        "Primero hay que iniciar la intervención y después marcarla como realizada");
+            }
+
             throw new ReglaNegocioException(
-                    "No se puede pasar una intervención de " + actual
-                            + " a " + nuevo);
+                    "No se puede pasar una intervención de " + Estados.texto(actual)
+                            + " a " + Estados.texto(nuevo));
         }
 
         Intervencion previa = intervencion.getIntervencionPrevia();
@@ -202,6 +216,11 @@ public class IntervencionService {
                     "La intervención previa todavía no fue realizada");
         }
 
+        if (ejecuta && intervencion.getFechaPlanificada() == null) {
+            throw new ReglaNegocioException(
+                    "Antes de iniciar o realizar la intervención hay que cargar la fecha prevista");
+        }
+
         if (Estados.INTERVENCION_PLANIFICADA.equals(nuevo)) {
             LocalDate fecha = request.getFechaPlanificada() != null
                     ? request.getFechaPlanificada()
@@ -212,12 +231,24 @@ public class IntervencionService {
                         "Para planificar hay que indicar la fecha prevista");
             }
 
+            if (request.getFechaPlanificada() != null
+                    && request.getFechaPlanificada().isBefore(LocalDate.now())) {
+                throw new ReglaNegocioException(
+                        "La fecha prevista no puede ser anterior a hoy");
+            }
+
             intervencion.setFechaPlanificada(fecha);
         }
 
         boolean extrae = false;
 
         if (Estados.INTERVENCION_REALIZADA.equals(nuevo)) {
+            if (request.getFechaEjecucion() != null
+                    && request.getFechaEjecucion().isAfter(LocalDate.now())) {
+                throw new ReglaNegocioException(
+                        "La fecha de ejecución no puede ser futura");
+            }
+
             intervencion.setFechaEjecucion(
                     request.getFechaEjecucion() != null
                             ? request.getFechaEjecucion()
@@ -265,7 +296,7 @@ public class IntervencionService {
         if (Estados.DEMANDA_CANCELADA.equals(demanda.getEstado())
                 || Estados.DEMANDA_CERTIFICADA.equals(demanda.getEstado())) {
             throw new ReglaNegocioException(
-                    "La demanda está " + demanda.getEstado().toLowerCase()
+                    "La demanda está " + Estados.texto(demanda.getEstado())
                             + " y no admite cambios en sus intervenciones");
         }
     }
