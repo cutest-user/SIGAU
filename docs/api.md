@@ -14,11 +14,12 @@ Cuando una operación falla, la API responde con un cuerpo `{ "error": "...", "m
 
 ## Permisos por rol
 
-| Rol            | Puede                                                                                                                         |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| INSPECTOR      | Registrar inspecciones y evidencias, crear y cambiar de estado intervenciones, registrar verificaciones y certificaciones.    |
-| ADMINISTRATIVO | Gestionar usuarios.                                                                                                           |
-| Ambos          | Consultar todo, registrar y actualizar demandas, ubicaciones, ejemplares y derivaciones.                                      |
+| Rol                     | Puede                                                                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| INSPECTOR               | Ingresar demandas de oficio, registrar y editar ejemplares, asociarlos a demandas, registrar inspecciones, evidencias, intervenciones y verificaciones. |
+| ADMINISTRATIVO          | Ingresar demandas (Reclamo 147, Gerencia, Emergencia 103), certificar con el número de orden de SAP y derivar demandas certificadas.          |
+| ADMINISTRADOR           | Lo mismo que ADMINISTRATIVO y además gestionar usuarios.                                                                                    |
+| Todos                   | Consultar demandas, ejemplares, historiales y reportes. Corregir los datos de una demanda propia mientras esté abierta.                      |
 
 El usuario que figura en cada registro (inspector, responsable de una verificación, certificación o derivación, quien ingresa una demanda) se toma del token y no del cuerpo de la petición.
 
@@ -28,14 +29,14 @@ El usuario que figura en cada registro (inspector, responsable de una verificaci
 | ------ | ----------------- | --------------------------------------------- |
 | POST   | `/api/auth/login` | Autenticar un usuario y obtener un token JWT. |
 
-## Usuarios (ADMINISTRATIVO)
+## Usuarios (ADMINISTRADOR)
 
 | Método | Endpoint             | Descripción                                                              |
 | ------ | -------------------- | ------------------------------------------------------------------------ |
 | GET    | `/api/usuarios`      | Consultar usuarios.                                                      |
 | GET    | `/api/usuarios/{id}` | Consultar un usuario específico.                                         |
-| POST   | `/api/usuarios`      | Registrar un usuario (contraseña de 8 a 72 caracteres, rol 1 o 2).        |
-| PUT    | `/api/usuarios/{id}` | Actualizar un usuario. El campo `activo` lo activa o desactiva.          |
+| POST   | `/api/usuarios`      | Registrar un usuario (contraseña de 8 a 72 caracteres, rol 1, 2 o 3).     |
+| PUT    | `/api/usuarios/{id}` | Modificar un usuario. Con `activo` en `false` queda dado de baja.        |
 
 ## Ubicaciones
 
@@ -52,7 +53,7 @@ El usuario que figura en cada registro (inspector, responsable de una verificaci
 | GET    | `/api/ejemplares`                    | Consultar ejemplares.                                          |
 | GET    | `/api/ejemplares?ubicacionId={id}`   | Consultar los ejemplares de una ubicación (control de duplicados). |
 | GET    | `/api/ejemplares/{id}`               | Consultar el detalle de un ejemplar.                           |
-| POST   | `/api/ejemplares`                    | Registrar un ejemplar. Siempre se crea en estado `ACTIVO`.     |
+| POST   | `/api/ejemplares`                    | Registrar un ejemplar (INSPECTOR). Se crea en estado `ACTIVO`. |
 
 ## Demandas
 
@@ -61,11 +62,11 @@ El usuario que figura en cada registro (inspector, responsable de una verificaci
 | GET    | `/api/demandas`                               | Consultar demandas.                                                                              |
 | GET    | `/api/demandas/{id}`                          | Consultar el detalle de una demanda.                                                             |
 | GET    | `/api/demandas/posibles-duplicadas?ubicacionId={id}` | Demandas abiertas (ingresadas o en gestión) en la misma ubicación.                        |
-| POST   | `/api/demandas`                               | Registrar una demanda. Queda `INGRESADA`.                                                        |
-| PUT    | `/api/demandas/{id}`                          | Actualizar una demanda abierta.                                                                  |
-| PATCH  | `/api/demandas/{id}/cancelacion`              | Cancelar una demanda. Exige `observacion` y que no tenga intervenciones activas.                 |
-| GET    | `/api/origenes-demanda`                       | Consultar los orígenes de demanda.                                                               |
-| POST   | `/api/demandas-ejemplares`                    | Asociar un ejemplar a una demanda abierta.                                                       |
+| POST   | `/api/demandas`                               | Registrar una demanda. Queda `INGRESADA`. Origen, motivo y ubicación completa son obligatorios.  |
+| PUT    | `/api/demandas/{id}`                          | Corregir una demanda abierta. Solo quien la ingresó; el cambio queda en el historial.            |
+| PATCH  | `/api/demandas/{id}/cancelacion`              | Cancelar una demanda (quien la ingresó o un inspector). Exige `observacion` y que no tenga intervenciones activas. |
+| GET    | `/api/origenes-demanda`                       | Orígenes que puede elegir el usuario según su rol.                                               |
+| POST   | `/api/demandas-ejemplares`                    | Asociar un ejemplar activo a una demanda abierta (INSPECTOR).                                    |
 
 Estados de una demanda: `INGRESADA`, `EN_GESTION` (al registrarse la primera intervención), `CERTIFICADA` y `CANCELADA`.
 
@@ -89,7 +90,7 @@ Estados de una demanda: `INGRESADA`, `EN_GESTION` (al registrarse la primera int
 | PATCH  | `/api/intervenciones/{id}/estado`    | Cambiar el estado (INSPECTOR).                                                       |
 | GET    | `/api/tipos-intervencion`            | Consultar los tipos de intervención.                                                 |
 
-Transiciones permitidas: `PENDIENTE` → `PLANIFICADA` o `CANCELADA`; `PLANIFICADA` → `EN_EJECUCION`, `REALIZADA` o `CANCELADA`; `EN_EJECUCION` → `REALIZADA` o `CANCELADA`.
+Transiciones permitidas: `PENDIENTE` → `PLANIFICADA`, `EN_EJECUCION` o `CANCELADA`; `PLANIFICADA` → `EN_EJECUCION` o `CANCELADA`; `EN_EJECUCION` → `REALIZADA` o `CANCELADA`. Una intervención solo se marca realizada después de iniciarla, y para iniciarla o realizarla tiene que tener fecha prevista.
 
 Reglas:
 
@@ -104,16 +105,16 @@ Reglas:
 | ------ | --------------------------------- | ------------------------------------------------------------------------------------------------ |
 | GET    | `/api/verificaciones`             | Consultar verificaciones.                                                                        |
 | GET    | `/api/verificaciones/{id}`        | Consultar una verificación.                                                                      |
-| POST   | `/api/verificaciones`             | Registrar una verificación (INSPECTOR) sobre una intervención realizada. Resultado `APROBADA` u `OBSERVADA`. |
+| POST   | `/api/verificaciones`             | Registrar una verificación (INSPECTOR) sobre una intervención realizada. Resultado `APROBADA` o `NO_APROBADA`. |
 | GET    | `/api/certificaciones`            | Consultar certificaciones.                                                                       |
 | GET    | `/api/certificaciones/{id}`       | Consultar una certificación por número de orden.                                                 |
-| POST   | `/api/certificaciones`            | Certificar una demanda (INSPECTOR). Ver reglas abajo.                                            |
+| POST   | `/api/certificaciones`            | Certificar una demanda con el número de orden de SAP (ADMINISTRATIVO o ADMINISTRADOR).           |
+| PUT    | `/api/certificaciones/{id}`       | Corregir el número de orden. Cuerpo: `{ "numeroOrden": "..." }`.                                |
 | GET    | `/api/derivaciones`               | Consultar derivaciones.                                                                          |
 | GET    | `/api/derivaciones/{id}`          | Consultar una derivación.                                                                        |
-| POST   | `/api/derivaciones`               | Registrar una derivación. Sistema de destino: `147`, `SAP` o `ARBOPEDIA`.                        |
-| PATCH  | `/api/derivaciones/{id}/estado`   | Actualizar el estado y la referencia externa de una derivación.                                  |
+| POST   | `/api/derivaciones`               | Derivar una demanda certificada (ADMINISTRATIVO o ADMINISTRADOR) a `147`, `SAP` o `ARBOPEDIA`.   |
 
-Para certificar, la demanda debe estar `EN_GESTION`, todas sus intervenciones no canceladas deben estar realizadas y cada una debe tener una verificación aprobada. Al certificar, la demanda pasa a `CERTIFICADA` y se completa su fecha de cierre.
+Para certificar, la demanda debe estar `EN_GESTION`, todas sus intervenciones no canceladas deben estar realizadas y cada una debe tener una verificación aprobada. Al certificar, la demanda pasa a `CERTIFICADA`, la certificación queda `APROBADA` y se completa la fecha de cierre. Solo se deriva una demanda con la certificación aprobada y una vez por sistema.
 
 ## Seguimiento, historial y reportes
 
@@ -122,8 +123,5 @@ Para certificar, la demanda debe estar `EN_GESTION`, todas sus intervenciones no
 | GET    | `/api/seguimiento/demanda/{id}`               | Demanda con sus ejemplares, intervenciones, verificaciones, certificación y cambios. |
 | GET    | `/api/seguimiento/ejemplar/{id}/demandas`     | Demandas asociadas a un ejemplar.                                                   |
 | GET    | `/api/seguimiento/ejemplar/{id}/historial`    | Historial completo de un ejemplar, con los cambios registrados.                     |
-| GET    | `/api/seguimiento/intervenciones/pendientes`  | Intervenciones pendientes, planificadas o en ejecución.                             |
-| GET    | `/api/seguimiento/demandas/estados`           | Demandas con su estado actual.                                                      |
-| GET    | `/api/seguimiento/ejemplares/estados`         | Ejemplares con su estado actual.                                                    |
 | GET    | `/api/historial?entidad={tipo}&id={id}`       | Cambios de estado de una `DEMANDA`, `EJEMPLAR` o `INTERVENCION`.                    |
 | GET    | `/api/reportes`                               | Totales y distribución de demandas, intervenciones, inspecciones y ejemplares.      |

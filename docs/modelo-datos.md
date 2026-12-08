@@ -19,7 +19,7 @@ Las principales entidades del modelo son:
 * `inspeccion` e `inspeccion_demanda`: registro de inspecciones y su relación con demandas.
 * `evidencia_inspeccion`: evidencias asociadas a inspecciones.
 * `tipo_intervencion` e `intervencion`: clasificación y gestión de intervenciones.
-* `evidencia_intervencion`: evidencias asociadas a intervenciones.
+* `evidencia_intervencion`: evidencia_intervencion: tabla definida en la base de datos para una posible gestión futura de evidencias asociadas a intervenciones; actualmente no cuenta con funcionalidad implementada en la aplicación.
 * `verificacion`: controles realizados sobre las intervenciones.
 * `certificacion`: certificación asociada a una demanda.
 * `derivacion`: derivaciones hacia sistemas externos.
@@ -54,6 +54,7 @@ Una `demanda` puede tener cero o una `certificacion`. Esta condición se impleme
 | `historial`              | Registro de trazabilidad.                 | `id`                          | `intervencion_id`, `usuario_id`                                               |
 
 Los tipos de datos y la definición completa de cada campo se encuentran en `database/schema.sql`.
+
 
 ## Normalización
 
