@@ -211,7 +211,7 @@ CREATE TABLE derivacion (
     usuario_id INT NOT NULL,
     sistema_destino VARCHAR(50) NOT NULL,
     fecha DATE NOT NULL DEFAULT (CURRENT_DATE),
-    estado VARCHAR(50) NOT NULL DEFAULT 'PENDIENTE',
+    estado VARCHAR(50) NOT NULL DEFAULT 'DERIVADO',
     referencia_externa VARCHAR(100),
     observaciones TEXT,
 

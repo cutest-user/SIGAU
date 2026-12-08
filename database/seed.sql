@@ -3,16 +3,16 @@ USE sigau;
 -- Roles
 INSERT INTO rol (nombre, descripcion) VALUES
 ('INSPECTOR', 'Inspector de arbolado'),
-('ADMINISTRATIVO', 'Personal administrativo');
+('ADMINISTRATIVO', 'Personal administrativo'),
+('ADMINISTRADOR', 'Administrador del sistema');
 
 
 -- Orígenes de demanda
 INSERT INTO origen_demanda (nombre, descripcion) VALUES
-('RECLAMO_147', 'Reclamo ciudadano recibido por canal institucional'),
-('EMERGENCIA', 'Emergencia'),
-('GERENCIA', 'Solicitud de gerencia'),
-('OFICIO', 'Intervención de oficio detectada por inspector'),
-('PLANIFICACION', 'Planificación de mantenimiento');
+('RECLAMO_147', 'Reclamo 147'),
+('EMERGENCIA', 'Emergencia 103'),
+('GERENCIA', 'Gerencia'),
+('OFICIO', 'Oficio');
 
 
 -- Tipos de intervención
