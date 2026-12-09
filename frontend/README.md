@@ -45,8 +45,10 @@ src/
 
 ## Permisos en pantalla
 
--**Inspector**: registra inspecciones, evidencias, intervenciones, verificaciones y certificaciones.
+-**Inspector**: registra inspecciones, evidencias, intervenciones, verificaciones y puede iniciar demandas de oficio.
 
--**Administrativo**: administra usuarios, registra demandas, ejemplares y derivaciones.
+-**Personal Administrativo**: creación y certificación de demandas, verificación de historiales en diferentes categorias y genera derivaciones.
 
-Ambos roles pueden consultar toda la información. Los permisos se validan también en el backend.
+-**Administrador**: Responsable de la administración de la plataforma, incluyendo la creación de usuarios, la asignación de roles y el mantenimiento y las modificaciones del sistema.
+
+Todos los roles tienen diferentes niveles de consulta y/o modificación de información. Los permisos se validan también en el backend.
