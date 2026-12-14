@@ -184,7 +184,8 @@ El despliegue corresponde a una etapa posterior de implementación.
 
 ## Estructura general del repositorio
 
-El repositorio organiza el proyecto separando la aplicación, la base de datos y la documentación. El directorio `backend` contiene la implementación de la API REST, mientras que `frontend` contiene la aplicación cliente. La carpeta `database` reúne los scripts del esquema y los datos iniciales, y `docs` contiene la documentación técnica y los diagramas del sistema.
+El repositorio organiza el proyecto separando la aplicación, la base de datos y la documentación. El directorio `backend` contiene la implementación de la API REST, mientras que `frontend` contiene la aplicación cliente. La carpeta `database` reúne los scripts del esquema y los datos iniciales, y `docs` contiene la documentación técnica, los diagramas y los informes del proyecto.
+
 ```text
 sigau/
 ├── README.md
@@ -196,37 +197,36 @@ sigau/
 │   ├── schema.sql
 │   └── seed.sql
 └── docs/
-    ├── TFI SIGAU.pdf
+    ├── INFORME_FINAL.pdf
     ├── segunda_entrega_SIGAU.pdf
-    ├── DER_SIGAU.png
-    ├── ESQUEMA_RELACIONAL_SIGAU.png
+    ├── primera_entrega_SIGAU.docx
+    ├── MODELO_DE_DATOS_SIGAU.png
+    ├── MODELO_DE_DATOS_SIGAU.md
     ├── ARQUITECTURA_SIGAU.png
-    ├── FLUJO_PRINCIPAL_SIGAU.png
     ├── modelo-datos.md
     ├── modulos.md
     ├── arquitectura.md
     └── api.md
 ```
 
-La carpeta `database` contiene los scripts correspondientes al esquema y los datos iniciales de la base de datos. La carpeta `docs` reúne la documentación, los diagramas y los archivos de apoyo correspondientes al diseño del sistema.
+La carpeta `database` contiene los scripts correspondientes al esquema y los datos iniciales de la base de datos. La carpeta `docs` reúne los documentos y recursos gráficos que describen el diseño, la arquitectura y el funcionamiento del sistema.
 
 ## Documentación del proyecto
 
 La documentación del proyecto se encuentra en el directorio `docs/` del repositorio.
 
-* **`TFI SIGAU.pdf`** — Informe del despliegue final del sistema y con el link del video.
-* **`segunda_entrega_SIGAU.pdf`** — Documento principal de la segunda entrega, con el diseño de la base de datos, arquitectura, módulos y decisiones de diseño.
-* **`modelo-datos.md`** — Modelo de datos, entidades, relaciones, cardinalidades, restricciones e índices.
+* **`INFORME_FINAL.pdf`** — Informe final del proyecto, con información sobre el sistema y el enlace al video de presentación.
+* **`segunda_entrega_SIGAU.pdf`** — Documento correspondiente a la segunda entrega, con el diseño de la base de datos, arquitectura, módulos y decisiones de diseño.
+* **`primera_entrega_SIGAU.docx`** — Documento correspondiente a la primera entrega del proyecto.
+* **`MODELO_DE_DATOS_SIGAU.png`** — Diagrama unificado del modelo de datos implementado, que integra las entidades, atributos, claves y relaciones del sistema.
+* **`MODELO_DE_DATOS_SIGAU.md`** — Documentación complementaria del modelo de datos.
+* **`modelo-datos.md`** — Descripción de las entidades, relaciones, cardinalidades, restricciones e índices.
 * **`modulos.md`** — Descripción de los módulos del backend y frontend y su relación con los requisitos funcionales.
-* **`arquitectura.md`** — Arquitectura del sistema, capas, tecnologías seleccionadas y justificación técnica.
+* **`arquitectura.md`** — Descripción de la arquitectura del sistema, sus capas, tecnologías seleccionadas y justificación técnica.
+* **`ARQUITECTURA_SIGAU.png`** — Diagrama gráfico de la arquitectura del sistema.
 * **`api.md`** — Documentación de la API REST: endpoints, permisos por rol y reglas de negocio.
-* **`DER_SIGAU.png`** — Diagrama Entidad-Relación conceptual.
-* **`ESQUEMA_RELACIONAL_SIGAU.png`** — Representación gráfica del esquema relacional.
-* **`ARQUITECTURA_SIGAU.png`** — Diagrama de la arquitectura propuesta.
-* **`FLUJO_PRINCIPAL_SIGAU.png`** — Diagrama del flujo general del sistema.
 
-Los documentos `.md` complementan el documento principal y permiten consultar de manera independiente los distintos aspectos del diseño.
-
+Los documentos Markdown complementan los informes y diagramas, y permiten consultar de manera independiente los distintos aspectos técnicos y funcionales del sistema.
 
 ## Estado del proyecto
 
