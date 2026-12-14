@@ -2,11 +2,13 @@
 
 SIGAU utiliza un modelo de datos relacional implementado en MySQL. El modelo permite gestionar usuarios, ubicaciones, ejemplares arbóreos, demandas, inspecciones, intervenciones y su trazabilidad.
 
-## Diagrama Entidad-Relación
+## Diagrama del modelo de datos
 
-El modelo conceptual se representa en `DER_SIGAU.png` e incluye las entidades principales, sus relaciones y cardinalidades.
+El modelo de datos se representa mediante un diagrama unificado que muestra las 17 tablas de la base de datos, sus atributos, claves principales, claves foráneas y relaciones.
 
-El esquema relacional detallado se representa en `ESQUEMA_RELACIONAL_SIGAU.png`.
+El diagrama permite visualizar la estructura relacional implementada en MySQL y las cardinalidades entre las entidades.
+
+El archivo gráfico se encuentra en `docs/MODELO_DE_DATOS_SIGAU.png`.
 
 ## Entidades y relaciones principales
 
@@ -33,28 +35,27 @@ Una `demanda` puede tener cero o una `certificacion`. Esta condición se impleme
 
 ## Diccionario de datos
 
-| Tabla                    | Propósito                                 | Clave principal               | Relaciones principales                                                        |
-| ------------------------ | ----------------------------------------- | ----------------------------- | ----------------------------------------------------------------------------- |
-| `rol`                    | Roles del sistema.                        | `id`                          | —                                                                             |
-| `usuario`                | Usuarios, credenciales y roles.           | `id`                          | `rol_id` → `rol`                                                              |
-| `ubicacion`              | Direcciones y ubicación administrativa.   | `id`                          | —                                                                             |
-| `ejemplar`               | Registro de ejemplares arbóreos.          | `id`                          | `ubicacion_id` → `ubicacion`                                                  |
-| `origen_demanda`         | Orígenes posibles de una demanda.         | `id`                          | —                                                                             |
-| `demanda`                | Solicitudes y demandas ingresadas.        | `id`                          | `origen_id`, `usuario_id`, `ubicacion_id`                                     |
-| `demanda_ejemplar`       | Asociación entre demandas y ejemplares.   | `(demanda_id, ejemplar_id)`   | `demanda_id`, `ejemplar_id`                                                   |
-| `inspeccion`             | Inspecciones realizadas sobre ejemplares. | `id`                          | `ejemplar_id`, `inspector_id`                                                 |
-| `inspeccion_demanda`     | Asociación entre inspecciones y demandas. | `(inspeccion_id, demanda_id)` | `inspeccion_id`, `demanda_id`                                                 |
-| `evidencia_inspeccion`   | Evidencias de inspecciones.               | `id`                          | `inspeccion_id`                                                               |
-| `tipo_intervencion`      | Tipos de intervención disponibles.        | `id`                          | —                                                                             |
-| `intervencion`           | Intervenciones sobre ejemplares.          | `id`                          | `demanda_id`, `ejemplar_id`, `tipo_intervencion_id`, `intervencion_previa_id` |
-| `evidencia_intervencion` | Evidencias de intervenciones.             | `id`                          | `intervencion_id`                                                             |
-| `verificacion`           | Verificaciones de intervenciones.         | `id`                          | `intervencion_id`, `usuario_id`                                               |
-| `certificacion`          | Certificaciones de demandas.              | `id`                          | `demanda_id`, `usuario_id`                                                    |
-| `derivacion`             | Derivaciones a sistemas externos.         | `id`                          | `demanda_id`, `usuario_id`                                                    |
-| `historial`              | Registro de trazabilidad.                 | `id`                          | `intervencion_id`, `usuario_id`                                               |
+| Tabla | Propósito | Clave principal | Relaciones principales |
+|---|---|---|---|
+| `rol` | Roles del sistema. | `id` | — |
+| `usuario` | Usuarios, credenciales y roles. | `id` | `rol_id` → `rol` |
+| `ubicacion` | Direcciones y ubicación administrativa. | `id` | — |
+| `ejemplar` | Registro de ejemplares arbóreos. | `id` | `ubicacion_id` → `ubicacion` |
+| `origen_demanda` | Orígenes posibles de una demanda. | `id` | — |
+| `demanda` | Solicitudes y demandas ingresadas. | `id` | `origen_id`, `usuario_id`, `ubicacion_id` |
+| `demanda_ejemplar` | Asociación entre demandas y ejemplares. | `(demanda_id, ejemplar_id)` | `demanda_id`, `ejemplar_id` |
+| `inspeccion` | Inspecciones realizadas sobre ejemplares. | `id` | `ejemplar_id`, `inspector_id` |
+| `inspeccion_demanda` | Asociación entre inspecciones y demandas. | `(inspeccion_id, demanda_id)` | `inspeccion_id`, `demanda_id` |
+| `evidencia_inspeccion` | Evidencias de inspecciones. | `id` | `inspeccion_id` |
+| `tipo_intervencion` | Tipos de intervención disponibles. | `id` | — |
+| `intervencion` | Intervenciones sobre ejemplares. | `id` | `demanda_id`, `ejemplar_id`, `tipo_intervencion_id`, `intervencion_previa_id` |
+| `evidencia_intervencion` | Evidencias de intervenciones. | `id` | `intervencion_id` |
+| `verificacion` | Verificaciones de intervenciones. | `id` | `intervencion_id`, `usuario_id` |
+| `certificacion` | Certificaciones de demandas. | `id` | `demanda_id`, `usuario_id` |
+| `derivacion` | Derivaciones a sistemas externos. | `id` | `demanda_id`, `usuario_id` |
+| `historial` | Registro de trazabilidad. | `id` | `intervencion_id`, `usuario_id` |
 
 Los tipos de datos y la definición completa de cada campo se encuentran en `database/schema.sql`.
-
 
 ## Normalización
 
