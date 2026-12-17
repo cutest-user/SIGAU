@@ -30,7 +30,7 @@ La capa de infraestructura contempla además la integración con los sistemas ex
 
 ## Seguridad
 
-La autenticación se realizará mediante JWT y la autorización mediante roles y permisos. Los roles iniciales definidos son `INSPECTOR` y `ADMINISTRATIVO`.
+La autenticación se realizará mediante JWT y la autorización mediante roles y permisos. Los roles iniciales definidos son `INSPECTOR`, `PERSONAL ADMINISTRATIVO` Y `ADMINISTRADOR`.
 
 ## Justificación
 
